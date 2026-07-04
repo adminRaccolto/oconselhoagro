@@ -16,6 +16,13 @@ interface FormState {
   sistemaGado: SistemaGado | null
 }
 
+function maskPhone(v: string): string {
+  const d = v.replace(/\D/g, "").slice(0, 11)
+  if (d.length <= 2)  return d.replace(/^(\d{0,2})/, "($1")
+  if (d.length <= 7)  return d.replace(/^(\d{2})(\d{0,5})/, "($1) $2")
+  return d.replace(/^(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3")
+}
+
 const ATIVIDADES = [
   { valor: "soja",    label: "Soja" },
   { valor: "milho",   label: "Milho" },
@@ -124,7 +131,7 @@ export function DiagnosticoForm({ dark = false }: { dark?: boolean }) {
           <div>
             <label className={labelCls}>Celular com DDD *</label>
             <input className={inputCls} placeholder="(00) 00000-0000" type="tel"
-              value={form.celular} onChange={e => set("celular", e.target.value)} />
+              value={form.celular} onChange={e => set("celular", maskPhone(e.target.value))} />
           </div>
           <div>
             <label className={labelCls}>E-mail *</label>
