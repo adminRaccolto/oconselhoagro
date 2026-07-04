@@ -11,72 +11,71 @@ function emailHtml(nome: string, link: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Seu Diagnóstico está pronto</title>
+<title>Seu Diagnóstico de Posicionamento Gerencial está pronto</title>
 </head>
-<body style="margin:0;padding:0;background-color:#eef1f5;font-family:Arial,Helvetica,sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#eef1f5;padding:48px 16px">
+<body style="margin:0;padding:0;background-color:#0d2744;font-family:Georgia,'Times New Roman',serif">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#0d2744;padding:32px 16px">
 <tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" role="presentation"
-  style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,.10)">
+  style="max-width:600px;width:100%;background:#ffffff;border-radius:4px;overflow:hidden">
+
+  <!-- Faixa dourada topo -->
+  <tr><td style="height:5px;background:linear-gradient(90deg,#c9a227 0%,#e8c84a 60%,#c9a227 100%)"></td></tr>
 
   <!-- Header -->
   <tr>
-    <td style="background:#0d2744;padding:40px 48px 32px">
-      <p style="margin:0 0 6px;color:#c9a227;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase">
-        O Conselho Agro
+    <td style="background:#0d2744;padding:36px 48px 28px">
+      <p style="margin:0 0 24px;color:#c9a227;font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-family:Arial,sans-serif">
+        O Conselho Agro &nbsp;·&nbsp; Diagnóstico de Posicionamento Gerencial
       </p>
-      <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:900;line-height:1.35">
-        ${primeiroNome}, seu Diagnóstico<br>de Posicionamento Gerencial<br>está pronto
+      <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:900;line-height:1.3;font-family:Arial,sans-serif">
+        ${primeiroNome}, seu diagnóstico<br>está pronto para leitura
       </h1>
     </td>
   </tr>
 
-  <!-- Divider dourado -->
-  <tr><td style="height:4px;background:linear-gradient(90deg,#c9a227 0%,#e8c84a 100%)"></td></tr>
-
   <!-- Body -->
   <tr>
-    <td style="padding:40px 48px 32px">
-      <p style="margin:0 0 20px;color:#1a2e44;font-size:15px;line-height:1.75">
-        Analisamos sua operação em <strong>quatro dimensões estratégicas</strong>:
-        estrutura operacional, gestão de custos, saúde financeira e maturidade gerencial.
+    <td style="padding:36px 48px 12px;background:#f8f9fb">
+      <p style="margin:0 0 18px;color:#1a2e44;font-size:15px;line-height:1.8;font-family:Arial,sans-serif">
+        Avaliamos sua propriedade em <strong>quatro dimensões estratégicas</strong> — operação, custos, saúde financeira e maturidade gerencial — e geramos recomendações específicas para o seu perfil de negócio.
       </p>
-      <p style="margin:0 0 36px;color:#1a2e44;font-size:15px;line-height:1.75">
-        Antes de ver o resultado, assista ao vídeo que preparamos — ele traz o contexto
-        para você entender e aproveitar ao máximo a sua análise.
+      <p style="margin:0 0 30px;color:#1a2e44;font-size:15px;line-height:1.8;font-family:Arial,sans-serif">
+        O relatório completo está disponível online. Clique no botão abaixo para acessá-lo:
       </p>
 
       <!-- CTA Button -->
-      <table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 36px">
+      <table cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 30px">
         <tr>
           <td align="center" bgcolor="#c9a227"
-            style="border-radius:100px;padding:18px 44px">
+            style="border-radius:4px;padding:20px 48px">
             <a href="${link}"
-               style="color:#0d2744;font-size:13px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;display:block">
-              Acessar Meu Diagnóstico &rarr;
+               style="color:#0d2744;font-size:13px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:.12em;white-space:nowrap;display:block;font-family:Arial,sans-serif">
+              Abrir meu diagnóstico &rarr;
             </a>
           </td>
         </tr>
       </table>
+    </td>
+  </tr>
 
-      <!-- Link backup -->
-      <p style="margin:0;color:#8899aa;font-size:12px;line-height:1.7">
-        Se o botão não abrir, copie e cole este endereço no navegador:<br>
+  <!-- Nota -->
+  <tr>
+    <td style="padding:12px 48px 36px;background:#f8f9fb;border-top:1px solid #e4e8ee">
+      <p style="margin:0;color:#8899aa;font-size:12px;line-height:1.7;font-family:Arial,sans-serif">
+        Se o botão não abrir, copie este endereço e cole no seu navegador:<br>
         <a href="${link}" style="color:#c9a227;word-break:break-all;font-size:11px">${link}</a>
       </p>
     </td>
   </tr>
 
-  <!-- Separador -->
-  <tr><td style="height:1px;background:#e8edf2;margin:0 48px"></td></tr>
-
   <!-- Footer -->
   <tr>
-    <td style="background:#0d2744;padding:24px 48px;text-align:center">
-      <p style="margin:0 0 4px;color:rgba(255,255,255,.3);font-size:11px">
-        O Conselho Agro &middot; Um produto Raccolto
+    <td style="background:#0d2744;padding:20px 48px;text-align:center">
+      <p style="margin:0 0 3px;color:rgba(255,255,255,.3);font-size:11px;font-family:Arial,sans-serif">
+        O Conselho Agro &nbsp;·&nbsp; Um produto Raccolto
       </p>
-      <p style="margin:0;color:rgba(255,255,255,.2);font-size:10px">
+      <p style="margin:0;color:rgba(255,255,255,.18);font-size:10px;font-family:Arial,sans-serif">
         oconselhoagro.com.br
       </p>
     </td>
@@ -101,15 +100,23 @@ export async function POST(req: NextRequest) {
 
   const {
     nomeCompleto, celular, nome: nomeOrig, telefone: telefoneOrig,
+    email: emailBody, atividade, sistemaGado, cpfCnpj,
     linkDiagnostico,
-    ...rest
   } = body
 
   const nome = nomeOrig ?? nomeCompleto ?? ""
-  const email: string = body.email ?? ""
+  const email: string = emailBody ?? ""
   const link: string = linkDiagnostico ?? `${appBase}/diagnostico`
 
-  const payload = { ...rest, nome, telefone: telefoneOrig ?? celular }
+  // Send only CRM fields to MentoraSys — omit diagnostic answers to avoid their own results email
+  const payload: Record<string, unknown> = {
+    nome,
+    email,
+    telefone: telefoneOrig ?? celular,
+    atividade,
+    ...(sistemaGado ? { sistemaGado } : {}),
+    ...(cpfCnpj     ? { cpfCnpj }     : {}),
+  }
 
   try {
     const res = await fetch(`${baseUrl}/api/diagnostico-lead`, {

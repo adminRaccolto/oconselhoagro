@@ -372,7 +372,7 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
       }
 
       const token = encodeRelatorio(snapshot)
-      const linkDiagnostico = `${window.location.origin}/resultado/${token}`
+      const linkDiagnostico = `${window.location.origin}/relatorio/${token}`
 
       const res = await fetch("/api/diagnostico/submit", {
         method: "POST",
