@@ -31,7 +31,7 @@ const SISTEMAS_GADO = [
   { valor: "confinado", label: "Confinamento" },
 ]
 
-export function DiagnosticoForm() {
+export function DiagnosticoForm({ dark = false }: { dark?: boolean }) {
   const router = useRouter()
   const [step, setStep] = useState<"identificacao" | "atividade">("identificacao")
   const [loading, setLoading] = useState(false)
@@ -72,39 +72,50 @@ export function DiagnosticoForm() {
     setErro("")
 
     if (a === "outro") {
-      // Register interest without questionnaire
       fetch("/api/diagnostico/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nome: form.nomeCompleto, email: form.email,
-          telefone: form.celular, atividade: "outro",
-        }),
+        body: JSON.stringify({ nome: form.nomeCompleto, email: form.email, telefone: form.celular, atividade: "outro" }),
       }).catch(() => {})
       router.push(`/diagnostico/obrigado?email=${encodeURIComponent(form.email)}`)
       return
     }
 
     const token = encodeLead({
-      nome: form.nomeCompleto,
-      email: form.email,
-      telefone: form.celular,
-      atividade: a,
-      sistemaGado: s ?? undefined,
+      nome: form.nomeCompleto, email: form.email,
+      telefone: form.celular, atividade: a, sistemaGado: s ?? undefined,
     })
     router.push(`/questionario/${token}`)
   }
 
-  const labelCls = "block text-xs font-heading font-semibold text-navy/60 uppercase tracking-wide mb-2"
-  const inputCls = "w-full px-4 py-3 rounded-xl border border-navy/15 bg-white text-navy text-sm focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold transition"
-  const btnCls = "mt-2 inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-gold-light transition-colors"
+  // Styles — light (default) vs dark (glass card on dark bg)
+  const labelCls = dark
+    ? "block text-xs font-heading font-semibold text-white/55 uppercase tracking-wide mb-2"
+    : "block text-xs font-heading font-semibold text-navy/60 uppercase tracking-wide mb-2"
+
+  const inputCls = dark
+    ? "w-full px-4 py-3.5 rounded-xl border border-white/20 bg-white/10 text-white placeholder:text-white/35 text-sm focus:outline-none focus:ring-2 focus:ring-gold/60 focus:border-gold/60 transition backdrop-blur-sm"
+    : "w-full px-4 py-3 rounded-xl border border-navy/15 bg-white text-navy text-sm focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold transition"
+
+  const choiceCls = (active: boolean) => dark
+    ? `py-3 rounded-xl border text-sm font-heading font-bold transition-colors ${active ? "bg-gold text-navy border-gold" : "border-white/20 text-white/80 hover:border-white/40 hover:bg-white/5"}`
+    : `py-3 rounded-xl border text-sm font-heading font-bold transition-colors ${active ? "bg-navy text-gold border-navy" : "border-navy/15 text-navy hover:border-navy/40"}`
+
+  const radioItemCls = (active: boolean) => dark
+    ? `text-left px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${active ? "bg-gold/90 text-navy border-gold" : "border-white/20 text-white/80 hover:border-white/40 hover:bg-white/5"}`
+    : `text-left px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${active ? "bg-navy text-gold border-navy" : "border-navy/15 text-navy hover:border-navy/40"}`
+
+  const erroCls = dark ? "text-red-300 text-xs text-center" : "text-red-600 text-xs text-center"
+  const voltarCls = dark
+    ? "text-white/30 text-xs text-center hover:text-white/50 transition-colors"
+    : "text-navy/40 text-xs text-center hover:text-navy/60 transition-colors"
 
   return (
     <div className="w-full">
 
       {/* STEP 1 — Identificação */}
       {step === "identificacao" && (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           <div>
             <label className={labelCls}>Nome Completo *</label>
             <input className={inputCls} placeholder="Seu nome completo"
@@ -116,12 +127,13 @@ export function DiagnosticoForm() {
               value={form.celular} onChange={e => set("celular", e.target.value)} />
           </div>
           <div>
-            <label className={labelCls}>E-mail — onde receberá o diagnóstico *</label>
+            <label className={labelCls}>E-mail *</label>
             <input className={inputCls} placeholder="seu@email.com.br" type="email"
               value={form.email} onChange={e => set("email", e.target.value)} />
           </div>
-          {erro && <p className="text-red-600 text-xs text-center">{erro}</p>}
-          <button onClick={avancarParaAtividade} disabled={loading} className={`${btnCls} disabled:opacity-60`}>
+          {erro && <p className={erroCls}>{erro}</p>}
+          <button onClick={avancarParaAtividade} disabled={loading}
+            className="mt-1 inline-flex items-center justify-center gap-2 w-full py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-yellow-400 active:scale-[.98] transition-all disabled:opacity-60 shadow-lg shadow-gold/20">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continuar <ArrowRight className="w-4 h-4" /></>}
           </button>
         </div>
@@ -129,14 +141,14 @@ export function DiagnosticoForm() {
 
       {/* STEP 2 — Atividade */}
       {step === "atividade" && (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
           <div>
             <label className={labelCls}>Qual sua atividade principal?</label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {ATIVIDADES.map(op => (
                 <button key={op.valor} type="button"
                   onClick={() => { set("atividade", op.valor as Atividade); set("sistemaGado", null) }}
-                  className={`py-3 rounded-xl border text-sm font-heading font-bold transition-colors ${form.atividade === op.valor ? "bg-navy text-gold border-navy" : "border-navy/15 text-navy hover:border-navy/40"}`}>
+                  className={choiceCls(form.atividade === op.valor)}>
                   {op.label}
                 </button>
               ))}
@@ -145,11 +157,11 @@ export function DiagnosticoForm() {
 
           {a === "gado" && (
             <div>
-              <label className={labelCls}>Sistema de produção predominante</label>
+              <label className={labelCls}>Sistema de produção</label>
               <div className="flex flex-col gap-2">
                 {SISTEMAS_GADO.map(op => (
                   <button key={op.valor} type="button" onClick={() => set("sistemaGado", op.valor as SistemaGado)}
-                    className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${s === op.valor ? "bg-navy text-gold border-navy" : "border-navy/15 text-navy hover:border-navy/40"}`}>
+                    className={radioItemCls(s === op.valor)}>
                     {op.label}
                   </button>
                 ))}
@@ -158,21 +170,21 @@ export function DiagnosticoForm() {
           )}
 
           {a === "outro" && (
-            <div className="rounded-xl border border-navy/10 bg-navy/5 px-5 py-4">
-              <p className="text-sm text-navy/70 leading-relaxed">
+            <div className={`rounded-xl px-5 py-4 ${dark ? "border border-white/15 bg-white/5" : "border border-navy/10 bg-navy/5"}`}>
+              <p className={`text-sm leading-relaxed ${dark ? "text-white/60" : "text-navy/70"}`}>
                 Os questionários específicos para outras atividades estão em desenvolvimento.
-                Ao continuar, seus dados serão registrados e entraremos em contato em breve.
+                Seus dados serão registrados e entraremos em contato em breve.
               </p>
             </div>
           )}
 
-          {erro && <p className="text-red-600 text-xs text-center">{erro}</p>}
-          <button onClick={avancarParaQuestionario} className={btnCls}>
+          {erro && <p className={erroCls}>{erro}</p>}
+          <button onClick={avancarParaQuestionario}
+            className="inline-flex items-center justify-center gap-2 w-full py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-yellow-400 active:scale-[.98] transition-all shadow-lg shadow-gold/20">
             {a === "outro" ? "Registrar interesse" : "Ir para o diagnóstico"} <ArrowRight className="w-4 h-4" />
           </button>
 
-          <button onClick={() => { setStep("identificacao"); setErro("") }}
-            className="text-navy/40 text-xs text-center hover:text-navy/60 transition-colors">
+          <button onClick={() => { setStep("identificacao"); setErro("") }} className={voltarCls}>
             ← Voltar
           </button>
         </div>
