@@ -446,7 +446,7 @@ export function DiagnosticoForm() {
         baseDecisoes: form.baseDecisoes, reuniaoFechamento: form.reuniaoFechamento,
       }
       const token = encodeRelatorio(snapshot)
-      router.push(`/relatorio/${token}`)
+      router.push(`/resultado/${token}`)
     } catch {
       setStep("gestao")
       setErro("Erro de conexão. Tente novamente.")

@@ -172,6 +172,23 @@ export default async function RelatorioPage({
             </div>
           </div>
 
+          {/* CTA INSCRIÇÃO — TOPO */}
+          <div className="px-8 py-5 bg-gold/10 border-b border-gold/20 flex flex-col sm:flex-row sm:items-center gap-4 print:hidden">
+            <div className="flex-1">
+              <p className="text-xs font-heading font-bold tracking-widest uppercase text-gold/80 mb-0.5">Quer resolver isso?</p>
+              <p className="text-sm text-navy/80 font-medium leading-snug">
+                O Conselho Agro é o próximo passo — especialistas dedicados ao seu negócio rural.
+              </p>
+            </div>
+            <Link
+              href={`/inscricao/${id}`}
+              className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gold text-navy font-heading font-black text-xs tracking-wide uppercase hover:bg-yellow-400 transition-colors shadow-sm"
+            >
+              Me inscrever
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+            </Link>
+          </div>
+
           {/* INTRODUÇÃO PERSONALIZADA */}
           <div className="px-8 py-7 bg-[#f5f8fc] border-b border-navy/10 print:px-6">
             <p className="text-sm text-navy/80 leading-relaxed">
@@ -194,7 +211,7 @@ export default async function RelatorioPage({
             <BlocoCard numero={4} titulo="Gestão"                    score={scores.b4} texto={b4.texto} recomendacoes={b4.recomendacoes} />
           </div>
 
-          {/* CTA */}
+          {/* CTA INSCRIÇÃO — RODAPÉ */}
           <div className="bg-navy px-8 py-10 text-center print:hidden">
             <p className="text-gold text-[10px] font-heading font-bold tracking-[0.2em] uppercase mb-3">Próximo passo</p>
             <h2 className="text-white font-heading font-black text-xl sm:text-2xl mb-3 leading-tight">
@@ -204,12 +221,13 @@ export default async function RelatorioPage({
               Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional — trabalhando integrados, com visão estratégica de longo prazo.
             </p>
             <Link
-              href="/participe"
+              href={`/inscricao/${id}`}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-yellow-400 transition-colors shadow-lg shadow-black/20"
             >
-              Solicitar minha vaga
+              Me inscrever no Conselho Agro
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
             </Link>
-            <p className="text-white/25 text-xs mt-4 font-heading tracking-wide">Vagas avaliadas individualmente</p>
+            <p className="text-white/25 text-xs mt-4 font-heading tracking-wide">Vagas avaliadas individualmente · Suas informações do diagnóstico são carregadas automaticamente</p>
           </div>
 
           {/* RODAPÉ PRINT */}
