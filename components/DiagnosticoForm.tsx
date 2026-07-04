@@ -10,7 +10,6 @@ type SistemaGado = "pasto" | "semi" | "confinado"
 
 interface FormState {
   nomeCompleto: string
-  cpfCnpj: string
   celular: string
   email: string
   atividade: Atividade | null
@@ -39,7 +38,7 @@ export function DiagnosticoForm() {
   const [erro, setErro] = useState("")
 
   const [form, setForm] = useState<FormState>({
-    nomeCompleto: "", cpfCnpj: "", celular: "", email: "",
+    nomeCompleto: "", celular: "", email: "",
     atividade: null, sistemaGado: null,
   })
 
@@ -59,7 +58,7 @@ export function DiagnosticoForm() {
       fetch("/api/diagnostico/sms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ celular: form.celular, nomeCompleto: form.nomeCompleto, email: form.email, cpfCnpj: form.cpfCnpj }),
+        body: JSON.stringify({ celular: form.celular, nomeCompleto: form.nomeCompleto, email: form.email }),
       }).catch(() => {})
       setStep("atividade")
     } finally {
@@ -79,8 +78,7 @@ export function DiagnosticoForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nome: form.nomeCompleto, email: form.email,
-          telefone: form.celular, cpfCnpj: form.cpfCnpj || undefined,
-          atividade: "outro",
+          telefone: form.celular, atividade: "outro",
         }),
       }).catch(() => {})
       router.push(`/diagnostico/obrigado?email=${encodeURIComponent(form.email)}`)
@@ -91,7 +89,6 @@ export function DiagnosticoForm() {
       nome: form.nomeCompleto,
       email: form.email,
       telefone: form.celular,
-      cpf: form.cpfCnpj || undefined,
       atividade: a,
       sistemaGado: s ?? undefined,
     })
@@ -112,11 +109,6 @@ export function DiagnosticoForm() {
             <label className={labelCls}>Nome Completo *</label>
             <input className={inputCls} placeholder="Seu nome completo"
               value={form.nomeCompleto} onChange={e => set("nomeCompleto", e.target.value)} />
-          </div>
-          <div>
-            <label className={labelCls}>CPF ou CNPJ</label>
-            <input className={inputCls} placeholder="000.000.000-00"
-              value={form.cpfCnpj} onChange={e => set("cpfCnpj", e.target.value)} />
           </div>
           <div>
             <label className={labelCls}>Celular com DDD *</label>
