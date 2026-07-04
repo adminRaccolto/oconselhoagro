@@ -53,9 +53,9 @@ export default function DiagnosticoPage() {
             Gratuito e sem compromisso
           </span>
           <h1 className="font-heading font-black text-white text-2xl sm:text-3xl leading-tight">
-            Descubra o que está freando<br />
-            <span className="text-gold">o crescimento da sua</span><br />
-            propriedade
+            Somente podemos traçar um caminho<br />
+            <span className="text-gold">a partir do momento que</span><br />
+            sabemos onde estamos
           </h1>
           <p className="text-white/50 text-sm mt-3 leading-relaxed">
             Responda algumas perguntas e receba um diagnóstico<br className="hidden sm:block" />
