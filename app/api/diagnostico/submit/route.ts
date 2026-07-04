@@ -126,8 +126,8 @@ export async function POST(req: NextRequest) {
 
     const data = await res.json()
 
-    // Send diagnostic link by email (non-blocking — don't fail if email errors)
-    if (email) {
+    // Send email only when a specific diagnostic link exists (not for "outro" or bare registrations)
+    if (email && linkDiagnostico) {
       resend.emails.send({
         from: FROM,
         to: email,
