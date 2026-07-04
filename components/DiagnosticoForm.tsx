@@ -380,6 +380,33 @@ export function DiagnosticoForm() {
       return setErro("Responda todas as perguntas antes de enviar.")
     setStep("enviando")
     try {
+      // Build token first so we can include the link in the email
+      const snapshot: FormSnapshot = {
+        nome: form.nomeCompleto, email: form.email,
+        atividade: a ?? "outro", sistemaGado: s,
+        temEstruturaPropria: form.temEstruturaPropria,
+        percentualArrendado: form.percentualArrendado,
+        operacoesTerceirizadas: form.operacoesTerceirizadas,
+        producaoMedia: form.producaoMedia,
+        taxaLotacao: form.taxaLotacao, taxaDesfrute: form.taxaDesfrute,
+        pastageDegradada: form.pastageDegradada, mesesSemiConf: form.mesesSemiConf,
+        gpdMedio: form.gpdMedio, diasConfinamento: form.diasConfinamento,
+        custoInsumos: form.custoInsumos,
+        conversaoAlimentar: form.conversaoAlimentar, custoDietaArroba: form.custoDietaArroba,
+        hectaresPorTrabalhador: form.hectaresPorTrabalhador,
+        travaComercializacao: form.travaComercializacao,
+        boaLeituraMercado: form.boaLeituraMercado,
+        frustracaoSafraIdx: form.frustracaoSafraIdx,
+        sacasPerdidas: form.sacasPerdidas,
+        percentualCusteio: form.percentualCusteio, captacoes: form.captacoes,
+        usaSoftwareGestao: form.usaSoftwareGestao,
+        sabeCustoPorUnidade: form.sabeCustoPorUnidade,
+        clarezaCustos: form.clarezaCustos,
+        baseDecisoes: form.baseDecisoes, reuniaoFechamento: form.reuniaoFechamento,
+      }
+      const token = encodeRelatorio(snapshot)
+      const linkDiagnostico = `${window.location.origin}/resultado/${token}`
+
       const res = await fetch("/api/diagnostico/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -387,6 +414,7 @@ export function DiagnosticoForm() {
           nome: form.nomeCompleto, email: form.email,
           telefone: form.celular, cpfCnpj: form.cpfCnpj || undefined,
           atividade: a, sistemaGado: s,
+          linkDiagnostico,
           // B1
           temEstruturaPropria: form.temEstruturaPropria,
           percentualArrendado: form.percentualArrendado,
@@ -422,31 +450,7 @@ export function DiagnosticoForm() {
       })
       if (!res.ok) { setStep("gestao"); return setErro("Erro ao enviar. Tente novamente.") }
 
-      const snapshot: FormSnapshot = {
-        nome: form.nomeCompleto, email: form.email,
-        atividade: a ?? "outro", sistemaGado: s,
-        temEstruturaPropria: form.temEstruturaPropria,
-        percentualArrendado: form.percentualArrendado,
-        operacoesTerceirizadas: form.operacoesTerceirizadas,
-        producaoMedia: form.producaoMedia,
-        taxaLotacao: form.taxaLotacao, taxaDesfrute: form.taxaDesfrute,
-        pastageDegradada: form.pastageDegradada, mesesSemiConf: form.mesesSemiConf,
-        gpdMedio: form.gpdMedio, diasConfinamento: form.diasConfinamento,
-        custoInsumos: form.custoInsumos,
-        conversaoAlimentar: form.conversaoAlimentar, custoDietaArroba: form.custoDietaArroba,
-        hectaresPorTrabalhador: form.hectaresPorTrabalhador,
-        travaComercializacao: form.travaComercializacao,
-        boaLeituraMercado: form.boaLeituraMercado,
-        frustracaoSafraIdx: form.frustracaoSafraIdx,
-        sacasPerdidas: form.sacasPerdidas,
-        percentualCusteio: form.percentualCusteio, captacoes: form.captacoes,
-        usaSoftwareGestao: form.usaSoftwareGestao,
-        sabeCustoPorUnidade: form.sabeCustoPorUnidade,
-        clarezaCustos: form.clarezaCustos,
-        baseDecisoes: form.baseDecisoes, reuniaoFechamento: form.reuniaoFechamento,
-      }
-      const token = encodeRelatorio(snapshot)
-      router.push(`/resultado/${token}`)
+      router.push(`/diagnostico/obrigado?email=${encodeURIComponent(form.email)}`)
     } catch {
       setStep("gestao")
       setErro("Erro de conexão. Tente novamente.")
