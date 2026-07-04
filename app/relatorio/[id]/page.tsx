@@ -20,9 +20,9 @@ const SISTEMA_LABEL: Record<string, string> = {
 }
 
 function nivelConfig(nivel: string) {
-  if (nivel === "BOM")   return { color: "#15803d", label: "Bom",    textCls: "text-emerald-700", bgCls: "bg-emerald-50",  borderCls: "border-emerald-200" }
-  if (nivel === "MÉDIO") return { color: "#d97706", label: "Médio",  textCls: "text-amber-700",   bgCls: "bg-amber-50",    borderCls: "border-amber-200"   }
-  return                        { color: "#dc2626", label: "Atenção", textCls: "text-red-700",     bgCls: "bg-red-50",     borderCls: "border-red-200"      }
+  if (nivel === "BOM")   return { color: "#15803d", bg: "#15803d18", border: "#15803d50", label: "Bom"    }
+  if (nivel === "MÉDIO") return { color: "#d97706", bg: "#d9770618", border: "#d9770650", label: "Médio"  }
+  return                        { color: "#dc2626", bg: "#dc262618", border: "#dc262650", label: "Atenção" }
 }
 
 function scoreColor(pct: number) {
@@ -37,54 +37,150 @@ function scoreLabelShort(pct: number) {
   return "Crítico"
 }
 
+// ──────────────────────────────────────────────────
+// Radar Chart — 4 eixos com dados reais
+// ──────────────────────────────────────────────────
+function RadarChart({
+  b1, b2, b3, b4,
+}: { b1: number; b2: number; b3: number; b4: number }) {
+  const cx = 130, cy = 118, maxR = 76
+
+  // Normaliza 0→1
+  const n = [b1 / 25, b2 / 25, b3 / 25, b4 / 25]
+
+  // Vértices do polígono de dados (topo, direita, baixo, esquerda)
+  const vx = [cx,                    cx + maxR * n[1], cx,                    cx - maxR * n[3]]
+  const vy = [cy - maxR * n[0],      cy,               cy + maxR * n[2],      cy             ]
+
+  const pt = (i: number) => `${vx[i].toFixed(1)},${vy[i].toFixed(1)}`
+  const dataPath = `M ${pt(0)} L ${pt(1)} L ${pt(2)} L ${pt(3)} Z`
+
+  // Grid (diamante) em 3 níveis
+  const grid = (s: number) => {
+    const r = (maxR * s).toFixed(1)
+    return `M ${cx},${(cy - maxR * s).toFixed(1)} L ${(cx + maxR * s).toFixed(1)},${cy} L ${cx},${(cy + maxR * s).toFixed(1)} L ${(cx - maxR * s).toFixed(1)},${cy} Z`
+  }
+
+  const col = [scoreColor(b1 / 25 * 100), scoreColor(b2 / 25 * 100), scoreColor(b3 / 25 * 100), scoreColor(b4 / 25 * 100)]
+  const labels = ["OPERAÇÃO", "CUSTOS", "FINANCEIRO", "GESTÃO"]
+  const scores = [b1, b2, b3, b4]
+
+  return (
+    <svg
+      viewBox="0 0 260 238"
+      width="100%"
+      style={{ maxWidth: 300, display: "block" }}
+      aria-label="Radar de pontuação por dimensão gerencial"
+    >
+      {/* Grid rings */}
+      {[0.33, 0.66, 1].map((s, i) => (
+        <path key={i} d={grid(s)} fill="none"
+          stroke={s === 1 ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.05)"}
+          strokeWidth={s === 1 ? 1.5 : 1}
+          strokeDasharray={s < 1 ? "3 4" : undefined} />
+      ))}
+
+      {/* Eixos */}
+      <line x1={cx} y1={cy} x2={cx} y2={cy - maxR} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+      <line x1={cx} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+      <line x1={cx} y1={cy} x2={cx} y2={cy + maxR} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+      <line x1={cx} y1={cy} x2={cx - maxR} y2={cy} stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+
+      {/* Polígono de dados */}
+      <path d={dataPath} fill="rgba(201,162,39,0.16)" stroke="#c9a227" strokeWidth="2.5" strokeLinejoin="round" />
+
+      {/* Pontos de dados */}
+      {[0, 1, 2, 3].map(i => (
+        <circle key={i} cx={vx[i]} cy={vy[i]} r="5.5" fill={col[i]} stroke="rgba(0,0,0,0.3)" strokeWidth="1" />
+      ))}
+
+      {/* Label: Topo — Operação */}
+      <text x={cx} y={cy - maxR - 18} textAnchor="middle"
+        fill="rgba(255,255,255,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.5">
+        {labels[0]}
+      </text>
+      <text x={cx} y={cy - maxR - 6} textAnchor="middle"
+        fill={col[0]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
+        {scores[0]}<tspan fill="rgba(255,255,255,0.25)" fontSize="10">/25</tspan>
+      </text>
+
+      {/* Label: Direita — Custos */}
+      <text x={cx + maxR + 9} y={cy - 5} textAnchor="start"
+        fill="rgba(255,255,255,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.5">
+        {labels[1]}
+      </text>
+      <text x={cx + maxR + 9} y={cy + 9} textAnchor="start"
+        fill={col[1]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
+        {scores[1]}<tspan fill="rgba(255,255,255,0.25)" fontSize="10">/25</tspan>
+      </text>
+
+      {/* Label: Baixo — Financeiro */}
+      <text x={cx} y={cy + maxR + 16} textAnchor="middle"
+        fill="rgba(255,255,255,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.5">
+        {labels[2]}
+      </text>
+      <text x={cx} y={cy + maxR + 28} textAnchor="middle"
+        fill={col[2]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
+        {scores[2]}<tspan fill="rgba(255,255,255,0.25)" fontSize="10">/25</tspan>
+      </text>
+
+      {/* Label: Esquerda — Gestão */}
+      <text x={cx - maxR - 9} y={cy - 5} textAnchor="end"
+        fill="rgba(255,255,255,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.5">
+        {labels[3]}
+      </text>
+      <text x={cx - maxR - 9} y={cy + 9} textAnchor="end"
+        fill={col[3]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
+        {scores[3]}<tspan fill="rgba(255,255,255,0.25)" fontSize="10">/25</tspan>
+      </text>
+    </svg>
+  )
+}
+
+// ──────────────────────────────────────────────────
+// Gauge circular — pontuação total
+// ──────────────────────────────────────────────────
 function ScoreGauge({ score, nivel }: { score: number; nivel: string }) {
-  const r = 64
+  const r = 60
   const circ = +(2 * Math.PI * r).toFixed(2)
   const offset = +(circ * (1 - score / 100)).toFixed(2)
   const { color, label } = nivelConfig(nivel)
   return (
-    <svg width="170" height="170" viewBox="0 0 170 170" aria-label={`Pontuação ${score} de 100 — ${label}`}>
-      <circle cx="85" cy="85" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="9" />
+    <svg width="160" height="160" viewBox="0 0 160 160"
+      aria-label={`Pontuação ${score} de 100 — ${label}`}>
+      {/* Track */}
+      <circle cx="80" cy="80" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" />
+      {/* Progress */}
       <circle
-        cx="85" cy="85" r={r}
+        cx="80" cy="80" r={r}
         fill="none"
         stroke={color}
-        strokeWidth="9"
+        strokeWidth="10"
         strokeLinecap="round"
         strokeDasharray={circ}
         strokeDashoffset={offset}
-        transform="rotate(-90 85 85)"
+        transform="rotate(-90 80 80)"
       />
-      <text x="85" y="76" textAnchor="middle" fill="white"
-        fontSize="36" fontWeight="900" fontFamily="Arial, sans-serif" style={{ fontVariantNumeric: "tabular-nums" }}>
+      {/* Score */}
+      <text x="80" y="72" textAnchor="middle" fill="white"
+        fontSize="34" fontWeight="900" fontFamily="Arial, sans-serif">
         {score}
       </text>
-      <text x="85" y="94" textAnchor="middle" fill="rgba(255,255,255,0.35)"
-        fontSize="10.5" fontFamily="Arial, sans-serif">
-        de 100 pontos
+      <text x="80" y="87" textAnchor="middle" fill="rgba(255,255,255,0.3)"
+        fontSize="10" fontFamily="Arial, sans-serif">
+        de 100
       </text>
-      <text x="85" y="113" textAnchor="middle" fill={color}
-        fontSize="10" fontWeight="800" fontFamily="Arial, sans-serif" letterSpacing="1.5">
+      <text x="80" y="103" textAnchor="middle" fill={color}
+        fontSize="9" fontWeight="800" fontFamily="Arial, sans-serif" letterSpacing="1.8">
         {label.toUpperCase()}
       </text>
     </svg>
   )
 }
 
-function BlocoMiniBar({ label, score }: { label: string; score: number }) {
-  const pct = Math.round(score / 25 * 100)
-  const col = scoreColor(pct)
-  return (
-    <div className="flex items-center gap-3">
-      <span className="text-[11px] text-white/45 w-20 shrink-0 leading-none">{label}</span>
-      <div className="flex-1 h-[3px] rounded-full overflow-hidden" style={{ background: "rgba(255,255,255,0.08)" }}>
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: col }} />
-      </div>
-      <span className="text-xs tabular-nums w-8 text-right shrink-0 font-bold" style={{ color: col }}>{score}</span>
-    </div>
-  )
-}
-
+// ──────────────────────────────────────────────────
+// BlocoCard — card de análise de cada dimensão
+// ──────────────────────────────────────────────────
 function BlocoCard({
   numero, titulo, score, texto, recomendacoes,
 }: {
@@ -92,66 +188,77 @@ function BlocoCard({
   texto: string; recomendacoes: string[]
 }) {
   const pct = Math.round(score / 25 * 100)
-  const col  = scoreColor(pct)
-  const lbl  = scoreLabelShort(pct)
+  const col = scoreColor(pct)
+  const lbl = scoreLabelShort(pct)
+  const arcR = 13
+  const arcCirc = +(2 * Math.PI * arcR).toFixed(2)
+  const arcOffset = +(arcCirc * (1 - pct / 100)).toFixed(2)
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-navy/8 shadow-sm shadow-black/5 print:border print:border-navy/15">
-      {/* Card header */}
-      <div className="bg-navy px-6 py-4 flex items-center gap-4">
-        {/* Bloco number */}
-        <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 font-black text-sm"
-          style={{ background: `${col}22`, border: `1.5px solid ${col}66`, color: col }}>
+    <div style={{ borderRadius: 16, overflow: "hidden", border: "1px solid rgba(13,39,68,0.08)", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" }}>
+      {/* Header */}
+      <div style={{ background: "#0d2744", padding: "16px 24px", display: "flex", alignItems: "center", gap: 14 }}>
+        {/* Número */}
+        <div style={{
+          width: 28, height: 28, borderRadius: "50%",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          background: `${col}20`, border: `1.5px solid ${col}60`,
+          color: col, fontSize: 12, fontWeight: 900, fontFamily: "Arial, sans-serif",
+          flexShrink: 0,
+        }}>
           {numero}
         </div>
-        {/* Title */}
-        <span className="text-white font-heading font-bold text-[15px] flex-1 leading-tight">{titulo}</span>
-        {/* Score + badge */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="flex items-center gap-1.5">
-            {/* Mini arc */}
-            <svg width="34" height="34" viewBox="0 0 34 34">
-              <circle cx="17" cy="17" r="13" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
-              <circle cx="17" cy="17" r="13" fill="none" stroke={col} strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray={+(2 * Math.PI * 13).toFixed(2)}
-                strokeDashoffset={+(2 * Math.PI * 13 * (1 - pct / 100)).toFixed(2)}
-                transform="rotate(-90 17 17)" />
-              <text x="17" y="21" textAnchor="middle" fill="white"
-                fontSize="9.5" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
-            </svg>
-            <div className="text-right">
-              <div className="text-[10px] text-white/35 leading-none">/ 25</div>
-            </div>
-          </div>
-          <span className="text-[10px] font-black tracking-wider uppercase px-2.5 py-1 rounded-full"
-            style={{ color: col, background: `${col}18`, border: `1px solid ${col}40` }}>
+        {/* Título */}
+        <span style={{ color: "white", fontWeight: 700, fontSize: 15, flex: 1, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
+          {titulo}
+        </span>
+        {/* Mini gauge + badge */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+          <svg width="34" height="34" viewBox="0 0 34 34">
+            <circle cx="17" cy="17" r={arcR} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
+            <circle cx="17" cy="17" r={arcR} fill="none" stroke={col} strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeDasharray={arcCirc}
+              strokeDashoffset={arcOffset}
+              transform="rotate(-90 17 17)" />
+            <text x="17" y="21" textAnchor="middle" fill="white"
+              fontSize="9.5" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
+          </svg>
+          <span style={{
+            fontSize: 10, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase",
+            padding: "3px 10px", borderRadius: 999,
+            color: col, background: `${col}18`, border: `1px solid ${col}40`,
+          }}>
             {lbl}
           </span>
         </div>
       </div>
 
-      {/* Card body */}
-      <div className="bg-white px-6 py-5">
-        {/* Severity stripe */}
-        <div className="mb-4 h-0.5 rounded-full" style={{ background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.35 }} />
-
-        <p className="text-sm text-navy/75 leading-[1.85] mb-5" style={{ maxWidth: "62ch", whiteSpace: "pre-line" }}>
+      {/* Body */}
+      <div style={{ background: "white", padding: "20px 24px" }}>
+        <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+        <p style={{ fontSize: 14, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, maxWidth: "62ch", whiteSpace: "pre-line" }}>
           {texto.replace(/\\n/g, "\n")}
         </p>
-
-        <div className="border-t border-navy/6 pt-4">
-          <p className="text-[9.5px] font-heading font-black tracking-[0.18em] uppercase text-gold mb-3">
+        <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
+          <p style={{
+            fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase",
+            color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif",
+          }}>
             Recomendações prioritárias
           </p>
-          <div className="flex flex-col gap-3">
-            {recomendacoes.map((r, i) => (
-              <div key={i} className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 mt-0.5"
-                  style={{ background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {recomendacoes.map((rec, i) => (
+              <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                <div style={{
+                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 9, fontWeight: 900,
+                  background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
+                }}>
                   {i + 1}
                 </div>
-                <p className="text-[13.5px] text-navy/80 leading-snug">{r}</p>
+                <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
               </div>
             ))}
           </div>
@@ -161,6 +268,9 @@ function BlocoCard({
   )
 }
 
+// ──────────────────────────────────────────────────
+// Page
+// ──────────────────────────────────────────────────
 export default async function RelatorioPage({
   params,
 }: {
@@ -172,93 +282,139 @@ export default async function RelatorioPage({
 
   const scores = computeScores(form as FormSnapshot)
   const { nivel } = scores
-  const { textCls, bgCls, borderCls } = nivelConfig(nivel)
+  const nc = nivelConfig(nivel)
 
   const b1 = analisarB1(form as FormSnapshot, scores.b1)
   const b2 = analisarB2(form as FormSnapshot, scores.b2)
   const b3 = analisarB3(form as FormSnapshot, scores.b3)
   const b4 = analisarB4(form as FormSnapshot, scores.b4)
 
-  const nomeDisplay   = form.nome?.split(" ")[0] ?? "Produtor"
+  const nomeDisplay    = form.nome?.split(" ")[0] ?? "Produtor"
   const atividadeLabel = ATIVIDADE_LABEL[form.atividade ?? ""] ?? form.atividade
   const sistemaLabel   = form.sistemaGado ? SISTEMA_LABEL[form.sistemaGado] : null
   const dataFormatada  = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })
+  const dataCapt       = dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)
 
   return (
-    <div className="min-h-screen bg-[#eef2f7] print:bg-white">
+    <div style={{ minHeight: "100vh", background: "#eef2f7" }}>
 
-      {/* ── Sticky nav ── */}
-      <div className="print:hidden sticky top-0 z-50 bg-[#0a1f38]/95 backdrop-blur border-b border-white/8 px-5 py-3 flex items-center gap-4">
-        <Link href="/" className="shrink-0">
-          <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={130} height={28} className="h-7 w-auto" />
+      {/* ── Nav ── */}
+      <div className="print:hidden" style={{
+        position: "sticky", top: 0, zIndex: 50,
+        background: "rgba(10,31,56,0.95)", backdropFilter: "blur(8px)",
+        borderBottom: "1px solid rgba(255,255,255,0.08)",
+        padding: "10px 20px", display: "flex", alignItems: "center", gap: 16,
+      }}>
+        <Link href="/" style={{ flexShrink: 0 }}>
+          <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={130} height={28} style={{ height: 28, width: "auto" }} />
         </Link>
-        <span className="text-white/30 text-xs hidden sm:block">Diagnóstico de Posicionamento Gerencial</span>
-        <div className="ml-auto"><PrintButton /></div>
+        <span style={{ color: "rgba(255,255,255,0.28)", fontSize: 12, display: "none" }} className="sm:block">
+          Diagnóstico de Posicionamento Gerencial
+        </span>
+        <div style={{ marginLeft: "auto" }}>
+          <PrintButton />
+        </div>
       </div>
 
-      {/* ── Hero header ── */}
-      <div className="bg-[#0d2744] print:bg-[#0d2744]">
-        <div className="max-w-4xl mx-auto px-5 pt-10 pb-8">
+      {/* ── Hero ── */}
+      <div style={{ background: "#0d2744" }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "40px 20px 32px" }}>
 
-          {/* Logo + meta — print only */}
-          <div className="hidden print:flex items-center gap-3 mb-8">
-            <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={140} height={30} className="h-7 w-auto" />
-            <span className="text-white/30 text-xs ml-auto">{dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)}</span>
+          {/* Logo print */}
+          <div className="hidden print:flex" style={{ alignItems: "center", gap: 12, marginBottom: 32 }}>
+            <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={140} height={30} style={{ height: 28, width: "auto" }} />
+            <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 12, marginLeft: "auto" }}>{dataCapt}</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-8">
+          {/* Two-column: left = title + radar | right = gauge */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 32, alignItems: "center" }}>
 
-            {/* Left — context */}
-            <div className="flex-1 min-w-0">
-              <p className="text-gold text-[10px] font-heading font-black tracking-[0.22em] uppercase mb-3">
+            {/* Left */}
+            <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+              <p style={{
+                color: "#c9a227", fontSize: 9.5, fontWeight: 900,
+                letterSpacing: "0.22em", textTransform: "uppercase",
+                fontFamily: "Arial, sans-serif", marginBottom: 12,
+              }}>
                 O Conselho Agro &nbsp;·&nbsp; Diagnóstico Gerencial
               </p>
-              <h1 className="text-white font-heading font-black text-2xl sm:text-[28px] leading-tight mb-2 text-balance">
+              <h1 style={{
+                color: "white", fontWeight: 900, fontSize: 24, lineHeight: 1.3,
+                fontFamily: "Arial, sans-serif", marginBottom: 6,
+              }}>
                 {nomeDisplay}, este é o diagnóstico da sua propriedade
               </h1>
-              <p className="text-white/40 text-sm leading-relaxed mb-5">
-                {atividadeLabel}{sistemaLabel ? ` · ${sistemaLabel}` : ""}
-                {" "}·{" "}
-                {dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)}
+              <p style={{ color: "rgba(255,255,255,0.38)", fontSize: 13, marginBottom: 24 }}>
+                {atividadeLabel}{sistemaLabel ? ` · ${sistemaLabel}` : ""} · {dataCapt}
               </p>
 
-              {/* Bloco mini bars */}
-              <div className="flex flex-col gap-2.5 max-w-xs">
-                <BlocoMiniBar label="Operação" score={scores.b1} />
-                <BlocoMiniBar label="Custos" score={scores.b2} />
-                <BlocoMiniBar label="Financeiro" score={scores.b3} />
-                <BlocoMiniBar label="Gestão" score={scores.b4} />
-              </div>
+              {/* Radar chart */}
+              <RadarChart b1={scores.b1} b2={scores.b2} b3={scores.b3} b4={scores.b4} />
             </div>
 
-            {/* Right — gauge */}
-            <div className="flex flex-col items-center gap-3 shrink-0">
+            {/* Right — gauge + level */}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, flexShrink: 0 }}>
               <ScoreGauge score={scores.total} nivel={nivel} />
-              <span className={`text-[11px] font-black tracking-[0.15em] uppercase px-4 py-1.5 rounded-full border ${textCls} ${bgCls} ${borderCls} print:border`}>
-                Nível {nivelConfig(nivel).label}
+              <span style={{
+                fontSize: 11, fontWeight: 900, letterSpacing: "0.15em", textTransform: "uppercase",
+                padding: "6px 16px", borderRadius: 999,
+                color: nc.color, background: nc.bg, border: `1px solid ${nc.border}`,
+              }}>
+                Nível {nc.label}
               </span>
+              {/* Legenda rápida */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4, width: "100%" }}>
+                {[
+                  ["Operação",  scores.b1],
+                  ["Custos",    scores.b2],
+                  ["Financeiro",scores.b3],
+                  ["Gestão",    scores.b4],
+                ].map(([lbl, s]) => {
+                  const pct = Math.round((s as number) / 25 * 100)
+                  const c = scoreColor(pct)
+                  return (
+                    <div key={lbl as string} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 11, width: 72, flexShrink: 0 }}>{lbl}</span>
+                      <div style={{ flex: 1, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${pct}%`, background: c, borderRadius: 2 }} />
+                      </div>
+                      <span style={{ color: c, fontSize: 11, fontWeight: 900, width: 24, textAlign: "right", flexShrink: 0 }}>{s as number}</span>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Gold divider */}
-        <div className="h-[3px]" style={{ background: "linear-gradient(90deg, transparent 0%, #c9a227 20%, #e8c84a 50%, #c9a227 80%, transparent 100%)" }} />
+        {/* Divider dourado */}
+        <div style={{ height: 3, background: "linear-gradient(90deg, transparent 0%, #c9a227 20%, #e8c84a 50%, #c9a227 80%, transparent 100%)" }} />
       </div>
 
       {/* ── Body ── */}
-      <div className="max-w-4xl mx-auto px-4 py-8 print:py-0 print:px-0 print:max-w-full">
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "32px 16px" }}>
 
         {/* CTA topo */}
-        <div className="print:hidden mb-6 rounded-2xl overflow-hidden border border-gold/20 bg-white/80">
-          <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="flex-1">
-              <p className="text-[10px] font-heading font-black tracking-[0.18em] uppercase text-gold mb-0.5">Próximo passo</p>
-              <p className="text-sm text-navy/80 leading-snug">
+        <div className="print:hidden" style={{
+          marginBottom: 24, borderRadius: 16, overflow: "hidden",
+          border: "1px solid rgba(201,162,39,0.2)", background: "rgba(255,255,255,0.85)",
+        }}>
+          <div style={{ padding: "16px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>
+                Próximo passo
+              </p>
+              <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>
                 O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.
               </p>
             </div>
-            <Link href={`/inscricao/${id}`}
-              className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gold text-navy font-heading font-black text-xs tracking-wide uppercase hover:bg-yellow-400 transition-colors shadow-sm">
+            <Link href={`/inscricao/${id}`} style={{
+              display: "inline-flex", alignItems: "center", gap: 8,
+              padding: "12px 24px", borderRadius: 999,
+              background: "#c9a227", color: "#0d2744",
+              fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase",
+              textDecoration: "none", flexShrink: 0,
+            }}>
               Me inscrever
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
             </Link>
@@ -266,11 +422,14 @@ export default async function RelatorioPage({
         </div>
 
         {/* Intro */}
-        <div className="bg-white rounded-2xl px-6 py-5 mb-5 border border-navy/6 shadow-sm shadow-black/4 print:border print:border-navy/15 print:shadow-none">
-          <p className="text-sm text-navy/75 leading-[1.9]">
-            {nomeDisplay}, esta análise avaliou sua operação em <strong className="text-navy">quatro dimensões estratégicas</strong>:
+        <div style={{
+          background: "white", borderRadius: 16, padding: "20px 24px", marginBottom: 20,
+          border: "1px solid rgba(13,39,68,0.06)", boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+        }}>
+          <p style={{ fontSize: 14, color: "rgba(13,39,68,0.75)", lineHeight: 1.9 }}>
+            {nomeDisplay}, esta análise avaliou sua operação em <strong style={{ color: "#0d2744" }}>quatro dimensões estratégicas</strong>:
             estrutura operacional, gestão de custos e comercialização, saúde financeira e maturidade gerencial.
-            Seu resultado <strong className={textCls}>Nível {nivelConfig(nivel).label} ({scores.total}/100)</strong> indica{" "}
+            Seu resultado <strong style={{ color: nc.color }}>Nível {nc.label} ({scores.total}/100)</strong> indica{" "}
             {nivel === "BOM"
               ? "uma operação bem estruturada, com pontos de excelência que podem ser escalados com apoio especializado."
               : nivel === "MÉDIO"
@@ -280,7 +439,7 @@ export default async function RelatorioPage({
         </div>
 
         {/* Blocos */}
-        <div className="flex flex-col gap-4 print:gap-6">
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <BlocoCard numero={1} titulo="Operação & Produção"      score={scores.b1} texto={b1.texto} recomendacoes={b1.recomendacoes} />
           <BlocoCard numero={2} titulo="Custos & Comercialização" score={scores.b2} texto={b2.texto} recomendacoes={b2.recomendacoes} />
           <BlocoCard numero={3} titulo="Financeiro"               score={scores.b3} texto={b3.texto} recomendacoes={b3.recomendacoes} />
@@ -288,29 +447,39 @@ export default async function RelatorioPage({
         </div>
 
         {/* CTA rodapé */}
-        <div className="print:hidden mt-8 rounded-2xl overflow-hidden bg-[#0d2744] text-center px-8 py-10">
-          <p className="text-gold text-[10px] font-heading font-black tracking-[0.22em] uppercase mb-3">Próximo passo</p>
-          <h2 className="text-white font-heading font-black text-xl sm:text-2xl mb-3 leading-tight text-balance">
+        <div className="print:hidden" style={{
+          marginTop: 32, borderRadius: 16, overflow: "hidden",
+          background: "#0d2744", textAlign: "center", padding: "40px 32px",
+        }}>
+          <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
+            Próximo passo
+          </p>
+          <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
             O Conselho Agro foi criado para resolver exatamente isso
           </h2>
-          <p className="text-white/50 text-sm max-w-md mx-auto leading-relaxed mb-7">
+          <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
             Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório
             e operacional — trabalhando integrados, com visão estratégica de longo prazo.
           </p>
-          <Link href={`/inscricao/${id}`}
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-yellow-400 transition-colors shadow-lg shadow-black/20">
+          <Link href={`/inscricao/${id}`} style={{
+            display: "inline-flex", alignItems: "center", gap: 8,
+            padding: "16px 32px", borderRadius: 999,
+            background: "#c9a227", color: "#0d2744",
+            fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
+            textDecoration: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+          }}>
             Me inscrever no Conselho Agro
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
           </Link>
-          <p className="text-white/20 text-xs mt-4 font-heading tracking-wide">
+          <p style={{ color: "rgba(255,255,255,0.18)", fontSize: 12, marginTop: 16, fontFamily: "Arial, sans-serif" }}>
             Vagas avaliadas individualmente · Informações do diagnóstico carregadas automaticamente
           </p>
         </div>
 
-        {/* Print footer */}
-        <div className="hidden print:flex items-center justify-between pt-8 border-t border-navy/10 mt-8">
-          <p className="text-navy/35 text-xs">O Conselho Agro · Diagnóstico de Posicionamento Gerencial · {dataFormatada}</p>
-          <p className="text-navy/35 text-xs">oconselhoagro.com.br</p>
+        {/* Rodapé impressão */}
+        <div className="hidden print:flex" style={{ alignItems: "center", justifyContent: "space-between", paddingTop: 32, borderTop: "1px solid rgba(13,39,68,0.1)", marginTop: 32 }}>
+          <p style={{ color: "rgba(13,39,68,0.35)", fontSize: 12 }}>O Conselho Agro · Diagnóstico de Posicionamento Gerencial · {dataFormatada}</p>
+          <p style={{ color: "rgba(13,39,68,0.35)", fontSize: 12 }}>oconselhoagro.com.br</p>
         </div>
       </div>
     </div>
