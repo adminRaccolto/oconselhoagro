@@ -7,10 +7,16 @@ export interface LeadData {
   sistemaGado?: string
 }
 
+// encodeLead runs in the browser — uses only web-standard APIs (no Buffer)
 export function encodeLead(data: LeadData): string {
-  return Buffer.from(JSON.stringify(data)).toString("base64url")
+  const json = JSON.stringify(data)
+  const bytes = new TextEncoder().encode(json)
+  let binary = ""
+  bytes.forEach(b => { binary += String.fromCharCode(b) })
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "")
 }
 
+// decodeLead runs only in Server Components — Buffer is safe here
 export function decodeLead(token: string): LeadData | null {
   try {
     const parsed = JSON.parse(Buffer.from(token, "base64url").toString("utf-8"))
