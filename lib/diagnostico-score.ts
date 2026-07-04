@@ -785,7 +785,6 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
   const reuniao = f.reuniaoFechamento
   const recs: string[] = []
 
-  // KPI central por cultura
   const kpiPrincipal: Record<string, string> = {
     soja: "custo por saca produzida (sc/ha de custo vs sc/ha de produção)",
     milho: "custo por saca de milho e margem da safrinha separada da soja",
@@ -795,16 +794,18 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
   }
   const kpi = kpiPrincipal[a] ?? "custo por unidade produzida"
 
+  // 1. Maturidade máxima — tudo verde
   if (sw === "utilizo_confio" && sabeC && clarezaC && base === "dados" && reuniao) {
-    const texto = `Maturidade gerencial no nível mais alto do diagnóstico: uso consistente de software de gestão como base de decisão, clareza sobre custos e despesas, e reunião formal de fechamento de safra. Esta operação tem todos os instrumentos necessários para transformar dado em decisão de qualidade.\n\nO diferencial de maturidade gerencial no agronegócio não é ter o software ou o consultor — é ter o ritual de uso. Reuniões de fechamento, acompanhamento de KPIs e decisões baseadas em dados são práticas raras no setor e criam vantagem competitiva que se acumula safra a safra.`
+    const texto = `Maturidade gerencial no nível mais alto do diagnóstico: uso consistente de software de gestão como base de decisão, clareza completa sobre custos e despesas, e reunião formal de fechamento de safra. Esta operação tem todos os instrumentos necessários para transformar dado em decisão de qualidade.\n\nO diferencial de maturidade gerencial no agronegócio não é ter o software ou o consultor — é ter o ritual de uso. Reuniões de fechamento, acompanhamento de KPIs e decisões baseadas em dados são práticas raras no setor e criam vantagem competitiva que se acumula safra a safra.`
     recs.push(`Escalar a cultura de dados: criar um painel executivo com os 4–6 KPIs centrais da operação — ${kpi} no centro — e apresentá-lo mensalmente ao conselho`)
     recs.push("Implantar orçamento anual com revisão trimestral: planejamento de receitas e despesas por safra com metas por bloco de custo e análise de desvio no fechamento")
     recs.push("Documentar os aprendizados das reuniões de fechamento de safra em registro formal — esses insights são o ativo intangível mais valioso da gestão e tendem a se perder sem registro")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
+  // 2. Software inacessível ao produtor — gargalo primário de visibilidade
   if (sw === "nao_utilizo" || sw === "so_escritorio") {
-    const texto = `O maior gargalo gerencial desta operação é o acesso do tomador de decisão aos dados da fazenda. ${sw === "nao_utilizo" ? "Sem software de gestão, as decisões são tomadas com base em registros informais ou memória — o que funciona em escala pequena mas falha sistematicamente em operações maiores." : "Com o software restrito ao escritório, os dados existem mas não chegam a quem decide — o produtor toma decisões de milhões de reais com base na percepção, não no número."}\n\nO salto de maturidade aqui não é de tecnologia — é de ritual. Definir quais relatórios o produtor recebe mensalmente, em que formato e com que frequência, é o que transforma o software de ferramenta do escritório em ferramenta de gestão.`
+    const texto = `O maior gargalo gerencial desta operação é o acesso do tomador de decisão aos dados da fazenda. ${sw === "nao_utilizo" ? "Sem software de gestão, as decisões são tomadas com base em registros informais ou memória — o que funciona em escala pequena mas falha sistematicamente em operações maiores e em ciclos de margem comprimida." : "Com o software restrito ao escritório, os dados existem mas não chegam a quem decide — o produtor toma decisões de milhões de reais com base na percepção, não no número."}\n\nO salto de maturidade aqui não é de tecnologia — é de ritual. Definir quais relatórios o produtor recebe mensalmente, em que formato e com que frequência, é o que transforma o software de ferramenta do escritório em ferramenta de gestão.`
     recs.push(sw === "nao_utilizo"
       ? "Implantar software de gestão agrícola — Granatum, Aegro, AgroReceita ou similar — com lançamento de todas as despesas por centro de custo desde a próxima safra"
       : "Definir um relatório mensal padrão do escritório para o produtor: resultado por cultura, custo acumulado vs orçado e fluxo de caixa previsto — máximo 1 página")
@@ -813,31 +814,70 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
-  if (!reuniao) {
-    const texto = `O perfil gerencial tem consciência financeira real — ${sabeC ? "o produtor conhece o custo por unidade produzida" : "há clareza sobre os custos da operação"} e há uso de software de gestão. O ponto crítico identificado é a ausência de reunião formal de fechamento de safra. Sem esse ritual, os aprendizados de cada ciclo — o que funcionou, o que custou mais, onde a margem escapou — ficam dispersos e a próxima safra começa sem diagnóstico da anterior.\n\nO fechamento de safra não é uma formalidade: é o momento onde a operação identifica se melhorou ou piorou em relação ao ciclo anterior e define quais ajustes fazer. Sem esse ritual, cada safra começa do zero.`
-    recs.push("Implantar reunião de fechamento de safra com pauta estruturada: resultado real vs orçado, custo por unidade, margem por área e decisões para o próximo ciclo — 2–3 horas por ano com impacto anual de safras")
-    recs.push(`Criar um registro formal dos aprendizados de cada safra — problemas identificados, soluções testadas e resultados — referência permanente para o conselho e para o produtor`)
-    recs.push("Implantar orçamento de safra antes do plantio: definir metas de produtividade, custo máximo por unidade e preço mínimo de venda — criar o parâmetro de comparação para o fechamento")
+  // 3. Perfil contraditório — tem software mas decide por experiência e sem clareza de custo
+  // (software bom + base=experiencia + (clarezaCustos=não OU !sabeC) → confiança falsa)
+  if ((sw === "utilizo_confio" || sw === "utilizo_sem_seguranca") && base === "experiencia" && (!clarezaC || !sabeC)) {
+    const semClara = !clarezaC && !sabeC
+      ? "não tem clareza sobre todas as despesas nem conhece o custo por unidade produzida"
+      : !clarezaC
+        ? "não tem clareza sobre todas as despesas da operação"
+        : "ainda não tem o custo por unidade produzida como referência de decisão"
+    const texto = `A operação utiliza software de gestão, mas o dado ainda não chegou ao centro da decisão — as escolhas continuam sendo feitas principalmente pela experiência e intuição do produtor, que ${semClara}. Este é o perfil de "confiança parcial": o sistema existe, mas não é consultado na hora em que o produtor decide comprar insumo, vender produção ou contratar serviço.\n\nO risco é maior aqui do que em operações sem software: a percepção de que "tem sistema" reduz a urgência de mudança, enquanto as decisões continuam desconectadas dos dados que o sistema contém. A maturidade gerencial real começa quando o dado e a decisão estão no mesmo momento.`
+    recs.push(!sabeC
+      ? `Prioridade imediata: calcular o ${kpi} desta safra diretamente no software — este é o número que conecta o dado ao resultado e que torna qualquer outra análise gerencial possível`
+      : `Criar rotina mensal de leitura do relatório de ${kpi} e custo acumulado no software — não para analisar, mas para que o número esteja presente na próxima decisão de compra ou venda`)
+    recs.push(!clarezaC
+      ? "Mapear todas as despesas da fazenda por categoria no software — fixas (terra, depreciação, mão de obra) e variáveis (insumos, serviços, colheita) — e revisar mensalmente até ter clareza completa do fluxo"
+      : "Identificar 3 decisões recorrentes (compra de insumo, venda, contratação) e criar o protocolo de consultar o software antes de cada uma — pequeno ritual que conecta dado e decisão")
+    recs.push(!reuniao
+      ? "Implantar reunião de fechamento de safra: comparativo resultado real vs planejado, análise de desvios e metas para o próximo ciclo — o fechamento é o momento de confirmar se a intuição foi correta"
+      : "Expandir o uso do software para planejamento: inserir o orçamento do próximo ciclo antes do plantio e acompanhar desvios mensalmente")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
+  // 4. Decisão por experiência pura — sem custo por unidade como referência
   if (base === "experiencia" && !sabeC) {
-    const texto = `A operação funciona principalmente com base na experiência e intuição do produtor — modelo que funcionou bem em gerações anteriores mas que apresenta limitações crescentes à medida que escala, custos e volatilidade aumentam. Sem o custo por unidade produzida como referência, não é possível saber se uma decisão de compra, venda ou investimento foi boa ou ruim.\n\nA intuição do produtor experiente captura padrões que o dado às vezes perde — mas o dado captura tendências que a intuição às vezes ignora. A combinação dos dois é o modelo mais robusto.`
-    recs.push(`Prioridade imediata: calcular o ${kpi} desta safra — mesmo que seja a única mudança gerencial da safra atual, ter esse número muda a qualidade de todas as decisões seguintes`)
+    const texto = `A operação funciona principalmente com base na experiência e intuição do produtor — modelo que funcionou bem em gerações anteriores mas que apresenta limitações crescentes à medida que escala, custos e volatilidade aumentam. Sem o custo por unidade produzida como referência, não é possível saber se uma decisão de compra, venda ou investimento foi boa ou ruim — só se o ano foi bom ou ruim.\n\nA intuição do produtor experiente captura padrões que o dado às vezes perde — mas o dado captura tendências e desvios que a intuição sistematicamente ignora. A combinação dos dois é o modelo mais robusto, e o ponto de entrada é calcular o ${kpi}.`
+    recs.push(`Prioridade imediata: calcular o ${kpi} desta safra — mesmo que seja a única mudança gerencial do ciclo atual, ter esse número muda a qualidade de todas as decisões seguintes`)
     recs.push("Identificar 3 decisões recorrentes que dependem de intuição hoje (compra de insumo, venda, contratação) e criar a referência de dado mínima para cada uma — não precisa ser complexo, precisa ser consistente")
-    recs.push("Iniciar pelo software de gestão: o objetivo não é relatório sofisticado na primeira safra, mas sim o registro básico de receitas e despesas por categoria que permita calcular o resultado real")
+    recs.push(!reuniao
+      ? "Implantar reunião de fechamento de safra: comparativo resultado real vs percepção — o fechamento mostra onde a intuição acertou e onde errou, e é o ponto de partida para a profissionalização gerencial"
+      : "Usar a reunião de fechamento de safra já existente para introduzir análise de dados: apresentar 3 indicadores numéricos (custo/unidade, margem, produtividade) ao lado da análise qualitativa usual")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
-  // Generic
+  // 5. Software com segurança, sabeC, clarezaC, reunião — mas decisão por experiência
+  if (base === "experiencia" && sabeC && clarezaC && reuniao) {
+    const texto = `A infraestrutura gerencial é completa: software confiável, clareza de custos, conhecimento do custo por unidade produzida e reunião de fechamento de safra. O único gap identificado é que as decisões do dia a dia ainda se apoiam principalmente na experiência — o que significa que os dados existem e são analisados no fechamento, mas não são consultados no momento da decisão.\n\nEste perfil frequentemente indica que o dado está disponível mas não está formatado para o momento da decisão: a análise acontece depois, não durante. A próxima evolução é criar alertas e painéis que levem o dado para a hora da escolha.`
+    recs.push(`Criar 2–3 alertas simples no software que avisem quando um KPI sair da faixa — ${kpi} acima do orçado, estoque de insumo abaixo do planejado — para que o dado entre na decisão antes do fechamento`)
+    recs.push("Transformar a reunião de fechamento de safra em reunião de planejamento para o ciclo seguinte: usar os dados do fechamento para construir as metas e o orçamento do próximo plantio")
+    recs.push("Formalizar 3 regras de decisão baseadas em dados — ex: 'só compro insumo quando o custo/saca projetado está abaixo de X' — para sistematizar o que hoje é intuição calibrada")
+    return { texto, recomendacoes: fill3(recs, []) }
+  }
+
+  // 6. Ausência de reunião de fechamento — com boa base em outros aspectos
+  if (!reuniao) {
+    const faltantes: string[] = []
+    if (!clarezaC) faltantes.push("clareza completa sobre as despesas da fazenda")
+    if (base !== "dados") faltantes.push("decisões sistematicamente baseadas em dados")
+    const faltaTexto = faltantes.length > 0 ? ` e ainda apresenta pontos de melhoria: ${faltantes.join(" e ")}` : ""
+    const texto = `A gestão tem base sólida${faltaTexto ? faltaTexto : " — software confiável, custo por unidade e clareza de despesas"}, mas o ponto crítico é a ausência de reunião formal de fechamento de safra. Sem esse ritual, os aprendizados de cada ciclo — o que funcionou, o que custou mais, onde a margem escapou — ficam dispersos e a próxima safra começa sem diagnóstico da anterior.\n\nO fechamento de safra não é uma formalidade: é o momento onde a operação identifica se melhorou ou piorou em relação ao ciclo anterior e define quais ajustes fazer. Sem esse marco formal, cada safra recomeça do zero — mesmo com bons dados disponíveis.`
+    recs.push("Implantar reunião de fechamento de safra com pauta estruturada: resultado real vs orçado, custo por unidade, margem por área e decisões para o próximo ciclo — 2–3 horas por ano com impacto direto nas safras seguintes")
+    recs.push(`Criar um registro formal dos aprendizados de cada safra — problemas identificados, soluções testadas e resultados — referência permanente para o conselho e para o produtor`)
+    if (!clarezaC) recs.push("Mapear todas as despesas da fazenda por categoria no software até ter clareza completa do fluxo — fixas, variáveis, sazonais — e revisar mensalmente")
+    else recs.push("Implantar orçamento de safra antes do plantio: metas de produtividade, custo máximo por unidade e preço mínimo de venda — base de comparação para o fechamento")
+    return { texto, recomendacoes: fill3(recs, []) }
+  }
+
+  // 7. Generic por tier
   const t = tier(b4)
   const textos = {
     forte: "Você toma decisões baseadas em dados e tem visibilidade clara dos custos. O próximo passo é escalar essa cultura de gestão para toda a operação.",
     medio: "A maturidade gerencial está em desenvolvimento. Avançar no uso de dados e na periodicidade das análises vai gerar ganhos crescentes de margem e previsibilidade.",
     fraco: "A gestão profissional é o maior gargalo atual. Implantar processos de controle e decisão baseada em dados é o que vai separar um negócio rural de um negócio estruturado.",
   }
-  if (sw === "nao_utilizo") recs.push("Implantar software de gestão com lançamento de todas as despesas por centro de custo")
   if (!sabeC) recs.push(`Calcular o ${kpi} como indicador base de decisão`)
+  if (!clarezaC) recs.push("Mapear e categorizar todas as despesas da fazenda no software — fixas, variáveis e sazonais")
   if (!reuniao) recs.push("Implantar reunião de fechamento de safra com análise comparativa meta × realizado")
   return {
     texto: textos[t],
