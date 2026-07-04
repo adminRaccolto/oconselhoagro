@@ -48,9 +48,15 @@ export function computeScores(f: FormSnapshot): Scores {
 
   let b2 = 0
   const ci: Record<string, number> = {
+    // Soja (sc soja/ha) — benchmark 26–28
     lte26: 9, "27": 7, "28": 6, "29": 5, "30": 4, "31": 3, "32": 2, gte32: 0,
+    // Milho (sc milho/ha) — benchmark 57–62 (~2,2× soja pela relação de troca)
+    m_lte55: 9, m_56_62: 7, m_63_68: 5, m_69_74: 3, m_gte75: 0,
+    // Algodão (@pluma/ha)
     lte50: 9, "55": 7, "60": 6, "65": 5, "70": 4, "75": 3, "80": 2, gte80: 0,
+    // Cana (TCH equiv/ha)
     lte15: 9, "16_20": 7, "21_25": 5, "26_30": 3, gte31: 0,
+    // Gado (@/UA/ano)
     lte1: 9, "1_15": 7, "15_2": 5, gte2: 2,
   }
   b2 += ci[f.custoInsumos] ?? 0
@@ -103,9 +109,15 @@ function parseProd(f: FormSnapshot): number | null {
 
 function custoMid(key: string): number {
   const m: Record<string, number> = {
+    // Soja (sc soja/ha)
     lte26: 25, "27": 27, "28": 28, "29": 29, "30": 30, "31": 31, "32": 32, gte32: 34,
+    // Milho (sc milho/ha — ~2,2× soja pela relação de troca de preço)
+    m_lte55: 52, m_56_62: 59, m_63_68: 65, m_69_74: 71, m_gte75: 78,
+    // Algodão (@pluma/ha)
     lte50: 48, "55": 55, "60": 60, "65": 65, "70": 70, "75": 75, "80": 80, gte80: 85,
+    // Cana (TCH/ha)
     lte15: 13, "16_20": 18, "21_25": 23, "26_30": 28, gte31: 33,
+    // Gado pasto (@/UA/ano)
     lte1: 0.8, "1_15": 1.25, "15_2": 1.75, gte2: 2.2,
   }
   return m[key] ?? 0
@@ -324,36 +336,37 @@ function milhoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 // ── MILHO — Bloco 2 ──────────────────────────────────────────────────────────
 
 function milhoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
-  const ci = custoMid(f.custoInsumos)
+  const ci = custoMid(f.custoInsumos)  // sc milho/ha
   const prod = parseProd(f) ?? 120
   const trava = f.travaComercializacao
   const recs: string[] = []
 
-  // Milho safrinha típico tem insumos de 20–28 sc milho/ha (muito abaixo da soja em termos relativos)
+  // Benchmark milho: ~57–62 sc milho/ha (mesmo R$/ha que soja 26–28 sc, mas milho vale ~2,2× menos)
+  // Equivalência: soja ≤26 ↔ milho ≤55 | soja 30 ↔ milho 66 | soja ≥32 ↔ milho ≥70
   const pctCusto = prod > 0 ? (ci / prod * 100).toFixed(0) : "?"
 
-  if (ci <= 26) {
-    const texto = `Custo de insumos de safrinha de ${ci} sc/ha é excelente — representa apenas ${pctCusto}% da receita bruta a ${prod} sc/ha. O milho safrinha naturalmente se beneficia da adubação residual da soja, o que permite reduzir o protocolo de fertilizante sem sacrificar produtividade. Este controle de custo é o principal driver de rentabilidade da segunda safra.\n\nCom ${ci} sc/ha de insumos e ${prod} sc/ha de produção, a margem bruta antes dos custos operacionais é de ${prod - ci} sc/ha (${((prod - ci) / prod * 100).toFixed(0)}% da receita) — base sólida para o sistema integrado soja-milho.`
-    recs.push(trava ? "Manter política de trava de comercialização: garantir preço mínimo que cubra o custo antes do plantio da soja (que define o calendário da safrinha)" : "Implantar trava de comercialização do milho: garantir preço mínimo antes do plantio reduz o risco de preço na janela de colheita — período de maior pressão")
-    recs.push("Revisar anualmente o protocolo de adubação da safrinha em função da análise de solo e do resultado da soja anterior para otimizar o reaproveitamento de nutrientes")
-    recs.push("Avaliar custo por saca produzida de milho separado da soja — o resultado do sistema integrado deve ser monitorado por cultura para identificar qual atividade gera mais margem por hectare")
+  if (ci <= 55) {
+    const texto = `Custo de insumos de ${ci} sc milho/ha é excelente para o benchmark da cultura — representa ${pctCusto}% da receita bruta a ${prod} sc/ha. Em relação à soja, equivale a menos de 26 sc soja/ha pela relação de troca de preço, o que posiciona esta operação no piso histórico de custo de insumos do Centro-Oeste.\n\nCom ${ci} sc/ha de insumos e ${prod} sc/ha de produção, a margem bruta antes dos custos operacionais é de ${prod - ci} sc/ha (${((prod - ci) / prod * 100).toFixed(0)}% da receita) — base sólida para o sistema integrado soja-milho.`
+    recs.push(trava ? "Manter política de trava de comercialização: garantir preço mínimo antes do plantio protege a margem e permite comprometer insumos da próxima safra com segurança" : "Implantar trava de comercialização do milho: com custo de insumos eficiente, a trava garante que a margem operacional seja capturada independentemente do preço na colheita")
+    recs.push("Revisar anualmente o protocolo de adubação em função do residual da soja anterior — o aproveitamento do potássio e do enxofre residual é a principal alavanca para manter o custo neste patamar")
+    recs.push("Monitorar a relação milho/soja (sc milho = quantas sc soja) como indicador de quando travar a comercialização — relação acima de 2,3 é favorável para venda de milho")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
-  if (ci >= 30) {
-    const texto = `Custo de insumos de safrinha de ${ci} sc/ha representa ${pctCusto}% da receita bruta — acima do que uma segunda safra comporta de forma rentável. O milho safrinha tem margem estreita por natureza; insumos acima de 28 sc/ha pressionam o resultado em cenários de preço baixo ou produtividade abaixo de 120 sc/ha.\n\nA revisão do protocolo de insumos da safrinha é prioritária: o principal ajuste está na adubação de base, que frequentemente é superestimada por não considerar o residual da soja. Um agrônomo com experiência em sistema integrado pode encontrar redução de 4–6 sc/ha sem impacto em produtividade.`
-    recs.push("Realizar análise de solo específica para a safrinha após a colheita da soja — quantificar o residual de nutrientes e ajustar a adubação de base do milho")
-    recs.push("Comparar o protocolo de insumos com fazendas vizinhas de mesma produtividade — benchmarking local identifica se o custo elevado é do produto, da dose ou da fonte")
-    recs.push("Negociar barter milho/insumos com cooperativa ou trading — trava o custo em paridade milho e elimina o risco cambial nos fertilizantes")
+  if (ci >= 66) {
+    const texto = `Custo de insumos de ${ci} sc milho/ha representa ${pctCusto}% da receita bruta — acima do benchmark de referência para milho no Centro-Oeste (57–62 sc/ha) e equivalente a mais de 30 sc soja/ha pela relação de troca. Neste patamar, a margem operacional do milho fica sob pressão mesmo com produtividade de benchmark (120 sc/ha).\n\nA revisão do protocolo de insumos é prioritária. O principal ajuste está na adubação de base: para o milho safrinha, o residual da soja cobre parte das necessidades de K e S — subdimensionar essa contribuição leva à superdosagem de fertilizante.`
+    recs.push("Realizar análise de solo após a soja para quantificar o residual de nutrientes antes de definir a adubação do milho — o ganho de 8–10 sc milho/ha de custo é acessível sem perda de produtividade")
+    recs.push("Comparar o custo de insumos do milho com fazendas da mesma microrregião — benchmarking local identifica se o desvio está em fertilizante, semente ou defensivos")
+    recs.push("Negociar barter milho/insumos com cooperativa ou trading — trava o custo em sacas de milho e elimina o risco cambial sobre os fertilizantes importados")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   return {
-    texto: `Custo de insumos de milho safrinha de ${ci} sc/ha (${pctCusto}% da receita bruta). ${ci <= 28 ? "Alinhado ao benchmark para segunda safra." : "Acima do benchmark para safrinha."} ${trava ? "Trava de comercialização garante proteção de margem." : "Implementar trava de comercialização é o próximo passo para proteger a margem estreita do milho."}`,
+    texto: `Custo de insumos de ${ci} sc milho/ha (${pctCusto}% da receita bruta). ${ci <= 62 ? "Alinhado ao benchmark para milho no Centro-Oeste (57–62 sc/ha)." : "Acima do benchmark — há espaço para otimização via revisão do protocolo de adubação."} ${trava ? "Trava de comercialização protege a margem." : "Implementar trava de comercialização é o próximo passo para proteger a margem do milho."}`,
     recomendacoes: fill3(recs, [
-      "Revisar protocolo de adubação da safrinha considerando o residual da soja anterior",
+      "Avaliar o residual da adubação da soja antes de definir o protocolo de fertilizante do milho",
+      "Monitorar a relação milho/soja ao longo do ano para identificar a janela ideal de comercialização",
       "Implantar custo por saca de milho separado do sistema soja para monitorar rentabilidade da segunda safra",
-      "Garantir trava de comercialização antes do plantio da soja para proteger a janela de receita do milho",
     ]),
   }
 }

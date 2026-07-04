@@ -126,7 +126,8 @@ function getOperacoesOpcoes(a: Atividade, s: SistemaGado) {
 }
 
 function getCustoInsumoLabel(a: Atividade, s: SistemaGado) {
-  if (isGraos(a))   return "Custos de insumos diretos (sementes, fertilizantes e defensivos) em sacas por hectare"
+  if (a === "soja")  return "Custos de insumos diretos (sementes, fertilizantes e defensivos) em sacas de soja por hectare"
+  if (a === "milho") return "Custos de insumos diretos (sementes, fertilizantes e defensivos) em sacas de milho por hectare"
   if (a === "algodao") return "Custos de insumos diretos em arrobas de pluma por hectare"
   if (a === "cana")    return "Custos de insumos diretos em toneladas de cana por hectare (TCH/ha)"
   if (a === "gado" && s !== "confinado")
@@ -135,11 +136,20 @@ function getCustoInsumoLabel(a: Atividade, s: SistemaGado) {
 }
 
 function getCustoInsumoOpcoes(a: Atividade, s: SistemaGado): { valor: string; label: string }[] {
-  if (isGraos(a)) return [
+  // Soja: benchmark 26–28 sc soja/ha
+  if (a === "soja") return [
     { valor: "lte26", label: "≤ 26 sc/ha" }, { valor: "27", label: "27 sc/ha" },
     { valor: "28", label: "28 sc/ha" },       { valor: "29", label: "29 sc/ha" },
     { valor: "30", label: "30 sc/ha" },       { valor: "31", label: "31 sc/ha" },
     { valor: "32", label: "32 sc/ha" },       { valor: "gte32", label: "≥ 32 sc/ha" },
+  ]
+  // Milho: mesma R$/ha, mas milho vale ~2,2× menos que soja → benchmark 57–62 sc milho/ha
+  if (a === "milho") return [
+    { valor: "m_lte55",  label: "≤ 55 sc/ha"     },
+    { valor: "m_56_62",  label: "56 a 62 sc/ha"  },
+    { valor: "m_63_68",  label: "63 a 68 sc/ha"  },
+    { valor: "m_69_74",  label: "69 a 74 sc/ha"  },
+    { valor: "m_gte75",  label: "≥ 75 sc/ha"     },
   ]
   if (a === "algodao") return [
     { valor: "lte50", label: "Até 50 @/ha" }, { valor: "55", label: "55 @/ha" },
