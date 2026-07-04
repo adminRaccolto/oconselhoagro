@@ -78,3 +78,13 @@
     @apply font-heading;
   }
 }
+
+@media print {
+  @page { margin: 12mm 10mm; size: A4 portrait; }
+  html, body { background: #fff !important; }
+  .print\:hidden { display: none !important; }
+  .print\:bg-white { background: #fff !important; }
+  .print\:rounded-none { border-radius: 0 !important; }
+  .print\:shadow-none { box-shadow: none !important; }
+  #relatorio { box-shadow: none !important; border-radius: 0 !important; }
+}

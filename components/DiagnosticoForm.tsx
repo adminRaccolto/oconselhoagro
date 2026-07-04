@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, CheckCircle2, Loader2 } from "lucide-react"
+import { encodeRelatorio } from "@/lib/diagnostico-codec"
+import type { FormSnapshot } from "@/lib/diagnostico-score"
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 type Atividade = "soja" | "milho" | "algodao" | "cana" | "gado" | "outro"
@@ -371,6 +373,7 @@ export function DiagnosticoForm() {
     }
   }
 
+
   async function enviarDiagnostico() {
     if (!form.usaSoftwareGestao || form.sabeCustoPorUnidade === null ||
         form.clarezaCustos === null || !form.baseDecisoes || form.reuniaoFechamento === null)
@@ -418,7 +421,32 @@ export function DiagnosticoForm() {
         }),
       })
       if (!res.ok) { setStep("gestao"); return setErro("Erro ao enviar. Tente novamente.") }
-      router.push("/diagnostico/obrigado")
+
+      const snapshot: FormSnapshot = {
+        nome: form.nomeCompleto, email: form.email,
+        atividade: a ?? "outro", sistemaGado: s,
+        temEstruturaPropria: form.temEstruturaPropria,
+        percentualArrendado: form.percentualArrendado,
+        operacoesTerceirizadas: form.operacoesTerceirizadas,
+        producaoMedia: form.producaoMedia,
+        taxaLotacao: form.taxaLotacao, taxaDesfrute: form.taxaDesfrute,
+        pastageDegradada: form.pastageDegradada, mesesSemiConf: form.mesesSemiConf,
+        gpdMedio: form.gpdMedio, diasConfinamento: form.diasConfinamento,
+        custoInsumos: form.custoInsumos,
+        conversaoAlimentar: form.conversaoAlimentar, custoDietaArroba: form.custoDietaArroba,
+        hectaresPorTrabalhador: form.hectaresPorTrabalhador,
+        travaComercializacao: form.travaComercializacao,
+        boaLeituraMercado: form.boaLeituraMercado,
+        frustracaoSafraIdx: form.frustracaoSafraIdx,
+        sacasPerdidas: form.sacasPerdidas,
+        percentualCusteio: form.percentualCusteio, captacoes: form.captacoes,
+        usaSoftwareGestao: form.usaSoftwareGestao,
+        sabeCustoPorUnidade: form.sabeCustoPorUnidade,
+        clarezaCustos: form.clarezaCustos,
+        baseDecisoes: form.baseDecisoes, reuniaoFechamento: form.reuniaoFechamento,
+      }
+      const token = encodeRelatorio(snapshot)
+      router.push(`/relatorio/${token}`)
     } catch {
       setStep("gestao")
       setErro("Erro de conexão. Tente novamente.")
