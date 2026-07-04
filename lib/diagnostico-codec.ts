@@ -42,9 +42,10 @@ export function encodeRelatorio(form: FormSnapshot): string {
     }
   }
   const json = JSON.stringify(compact)
-  // btoa seguro para Unicode
-  const b64 = Buffer.from(json, "utf8").toString("base64url")
-  return b64
+  const bytes = new TextEncoder().encode(json)
+  let binary = ""
+  bytes.forEach(b => { binary += String.fromCharCode(b) })
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "")
 }
 
 export function decodeRelatorio(token: string): FormSnapshot | null {
