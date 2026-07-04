@@ -133,14 +133,19 @@ export async function POST(req: NextRequest) {
 
     const data = await res.json()
 
-    // Send email only when a specific diagnostic link exists (not for "outro" or bare registrations)
+    // Send email — await so the serverless function doesn't terminate before Resend completes
     if (email && linkDiagnostico) {
-      resend.emails.send({
+      const emailResult = await resend.emails.send({
         from: FROM,
         to: email,
-        subject: `${nome.split(" ")[0]}, seu Diagnóstico de Posicionamento Gerencial está pronto`,
+        subject: `${nome.split(" ")[0]}, seu diagnóstico está pronto — O Conselho Agro`,
         html: emailHtml(nome, link),
-      }).catch(err => console.error("[diagnostico/submit] Resend error:", err))
+      })
+      if (emailResult.error) {
+        console.error("[diagnostico/submit] Resend error:", emailResult.error)
+      } else {
+        console.log("[diagnostico/submit] Email enviado:", emailResult.data?.id)
+      }
     }
 
     return NextResponse.json({ ok: true, lead_id: data.lead_id }, { status: 201 })
