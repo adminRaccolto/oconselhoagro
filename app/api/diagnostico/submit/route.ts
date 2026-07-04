@@ -108,10 +108,10 @@ export async function POST(req: NextRequest) {
   const email: string = emailBody ?? ""
   const link: string = linkDiagnostico ?? `${appBase}/diagnostico`
 
-  // Send only CRM fields to MentoraSys — omit diagnostic answers to avoid their own results email
+  // Omit email from MentoraSys payload — their system sends an automatic email on lead creation
+  // and we can't disable that behavior on their side.
   const payload: Record<string, unknown> = {
     nome,
-    email,
     telefone: telefoneOrig ?? celular,
     atividade,
     ...(sistemaGado ? { sistemaGado } : {}),
