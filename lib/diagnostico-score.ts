@@ -820,7 +820,7 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
   if (sw === "nao_utilizo" || sw === "so_escritorio") {
     const texto = `O maior gargalo gerencial desta operação é o acesso do tomador de decisão aos dados da fazenda. ${sw === "nao_utilizo" ? "Sem software de gestão, as decisões são tomadas com base em registros informais ou memória — o que funciona em escala pequena mas falha sistematicamente em operações maiores e em ciclos de margem comprimida." : "Com o software restrito ao escritório, os dados existem mas não chegam a quem decide — o produtor toma decisões de milhões de reais com base na percepção, não no número."}\n\nO salto de maturidade aqui não é de tecnologia — é de ritual. Definir quais relatórios o produtor recebe mensalmente, em que formato e com que frequência, é o que transforma o software de ferramenta do escritório em ferramenta de gestão.`
     recs.push(sw === "nao_utilizo"
-      ? "Implantar software de gestão agrícola — Granatum, Aegro, AgroReceita ou similar — com lançamento de todas as despesas por centro de custo desde a próxima safra"
+      ? "Implantar o Arato como software de gestão agrícola, com lançamento de todas as despesas por centro de custo desde a próxima safra"
       : "Definir um relatório mensal padrão do escritório para o produtor: resultado por cultura, custo acumulado vs orçado e fluxo de caixa previsto — máximo 1 página")
     recs.push(`Calcular e monitorar mensalmente o ${kpi} — este é o indicador mais importante para avaliar se a operação está melhorando ou piorando`)
     recs.push("Implantar reunião de fechamento de safra obrigatória: comparativo resultado real vs planejado, análise de desvios e definição de metas para o próximo ciclo")
