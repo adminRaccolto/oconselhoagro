@@ -58,22 +58,16 @@ function cardBrand(n: string) {
   return ""
 }
 
-// ── Logo Raccolto inline SVG ──────────────────────────────────────────────────
-function RaccoltoLogo({ className = "" }: { className?: string }) {
+// ── Logo Raccolto ─────────────────────────────────────────────────────────────
+function RaccoltoLogo({ height = 20, className = "" }: { height?: number; className?: string }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" className={className} aria-label="Raccolto">
-      <g transform="translate(16, 24)">
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(0)"/>
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(60)"/>
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(120)"/>
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(180)"/>
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(240)"/>
-        <ellipse cx="0" cy="-8" rx="2.2" ry="5" fill="#C9A227" transform="rotate(300)"/>
-        <circle cx="0" cy="0" r="3" fill="#C9A227"/>
-      </g>
-      <text x="34" y="31" fontFamily="Georgia, 'Times New Roman', serif" fontSize="22" fontWeight="700" fontStyle="italic" letterSpacing="0.5" fill="#C9A227">Raccolto</text>
-      <text x="162" y="20" fontFamily="Georgia, serif" fontSize="9" fill="#C9A227" opacity="0.85">®</text>
-    </svg>
+    <Image
+      src="/logos/logo-raccolto.svg"
+      alt="Raccolto"
+      width={Math.round(height * (200 / 48))}
+      height={height}
+      className={className}
+    />
   )
 }
 
@@ -87,8 +81,8 @@ function Header({ id }: { id: string }) {
         </Link>
         <div className="flex items-center gap-2">
           <span className="text-white/25 text-[10px] hidden sm:inline">plataforma</span>
-          <Link href="https://raccolto.com.br" target="_blank" rel="noopener" className="opacity-65 hover:opacity-100 transition-opacity">
-            <RaccoltoLogo className="h-5 w-auto" />
+          <Link href="https://raccolto.com.br" target="_blank" rel="noopener" className="opacity-70 hover:opacity-100 transition-opacity">
+            <RaccoltoLogo height={20} />
           </Link>
         </div>
       </div>
@@ -269,7 +263,7 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
             </p>
             <div className="flex items-center justify-center gap-1.5 text-navy/25">
               <span className="text-[11px]">Plataforma</span>
-              <RaccoltoLogo className="h-4 w-auto opacity-50" />
+              <RaccoltoLogo height={16} className="opacity-50" />
             </div>
           </div>
         </div>
@@ -418,6 +412,18 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
         {/* ── Etapa 2 ── */}
         {step === 2 && (
           <>
+            {/* Resumo dados pessoais */}
+            <div className="rounded-2xl border border-navy/10 bg-white/60 px-5 py-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p className="text-[9px] font-heading font-bold tracking-[0.15em] uppercase text-navy/35 w-full mb-0.5">Dados pessoais confirmados</p>
+              <span className="text-sm font-heading font-semibold text-navy">{nome}</span>
+              <span className="text-navy/25 text-xs hidden sm:inline">·</span>
+              <span className="text-xs text-navy/50">{email}</span>
+              {telefone && (<><span className="text-navy/25 text-xs hidden sm:inline">·</span><span className="text-xs text-navy/50">{telefone}</span></>)}
+              <button type="button" onClick={() => setStep(1)} className="ml-auto text-[10px] text-gold hover:text-yellow-600 font-heading font-bold transition-colors">
+                Editar
+              </button>
+            </div>
+
             {/* Banner de incentivo */}
             <div className="mb-6 rounded-2xl overflow-hidden shadow-sm">
               <div className="bg-navy px-5 py-5">
@@ -565,7 +571,7 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
         {/* Rodapé Raccolto */}
         <div className="mt-12 pt-6 border-t border-navy/10 flex items-center justify-center gap-2">
           <span className="text-[11px] text-navy/25">Plataforma</span>
-          <RaccoltoLogo className="h-4 w-auto opacity-30" />
+          <RaccoltoLogo height={16} className="opacity-30" />
         </div>
       </div>
     </div>
