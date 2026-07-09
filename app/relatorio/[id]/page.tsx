@@ -20,9 +20,9 @@ const SISTEMA_LABEL: Record<string, string> = {
 }
 
 function nivelConfig(nivel: string) {
-  if (nivel === "BOM")   return { color: "#15803d", bg: "#15803d18", border: "#15803d50", label: "Bom"     }
-  if (nivel === "MÉDIO") return { color: "#d97706", bg: "#d9770618", border: "#d9770650", label: "Médio"   }
-  return                        { color: "#dc2626", bg: "#dc262618", border: "#dc262650", label: "Atenção"  }
+  if (nivel === "BOM")   return { color: "#15803d", bg: "#15803d18", border: "#15803d50", label: "Bom"    }
+  if (nivel === "MÉDIO") return { color: "#d97706", bg: "#d9770618", border: "#d9770650", label: "Médio"  }
+  return                        { color: "#dc2626", bg: "#dc262618", border: "#dc262650", label: "Atenção" }
 }
 
 function scoreColor(pct: number) {
@@ -30,56 +30,199 @@ function scoreColor(pct: number) {
   if (pct >= 50) return "#d97706"
   return "#dc2626"
 }
-
 function scoreLabelShort(pct: number) {
   if (pct >= 75) return "Bom"
   if (pct >= 50) return "Atenção"
   return "Crítico"
 }
 
-// ── Gauge circular (total) ──────────────────────────
+// ── helpers ──────────────────────────────────────────────────────────────────
+function custoMid(key: string): number {
+  const m: Record<string, number> = {
+    lte26: 24, "27": 27, "28": 28, "29": 29, "30": 30, "31": 31, "32": 32, gte32: 34,
+    m_lte55: 52, m_56_62: 59, m_63_68: 65, m_69_74: 71, m_gte75: 78,
+    lte50: 46, "55": 55, "60": 60, "65": 65, "70": 70, "75": 75, "80": 80, gte80: 85,
+    lte15: 13, "16_20": 18, "21_25": 23, "26_30": 28, gte31: 33,
+    lte1: 0.8, "1_15": 1.25, "15_2": 1.75, gte2: 2.3,
+  }
+  return m[key] ?? 0
+}
+function parseProd(f: FormSnapshot): number | null {
+  const n = parseFloat(f.producaoMedia as string)
+  return isNaN(n) ? null : n
+}
+function arrenSc(pct: number): number {
+  return pct === 0 ? 0 : pct <= 15 ? 8 : pct <= 45 ? 12 : 15
+}
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+type Kpi = { label: string; value: string; sub: string; color: string }
+
+// ── KPIs por bloco ───────────────────────────────────────────────────────────
+function b1Kpis(f: FormSnapshot, score: number): Kpi[] {
+  const prod  = parseProd(f)
+  const arren = f.percentualArrendado ?? 0
+  const ativ  = f.atividade ?? ""
+  const pct   = Math.round(score / 25 * 100)
+  const col   = scoreColor(pct)
+
+  const bmMap: Record<string, { bm: number; unit: string }> = {
+    soja:    { bm: 62,  unit: "sc/ha"  },
+    milho:   { bm: 120, unit: "sc/ha"  },
+    algodao: { bm: 280, unit: "@/ha"   },
+    cana:    { bm: 80,  unit: "TCH/ha" },
+  }
+  const cfg = bmMap[ativ]
+
+  const kpi1: Kpi = cfg && prod != null
+    ? { label: "Produção média", value: `${prod} ${cfg.unit}`, sub: `Benchmark: ${cfg.bm} ${cfg.unit}`, color: col }
+    : { label: "Produção média", value: "—", sub: "Dado não informado", color: "#aaa" }
+
+  const delta = cfg && prod != null ? prod - cfg.bm : null
+  const kpi2: Kpi = delta != null
+    ? { label: "vs Benchmark", value: (delta >= 0 ? "+" : "") + delta.toFixed(1) + (cfg ? ` ${cfg.unit}` : ""), sub: delta >= 0 ? "Acima da referência" : "Abaixo da referência", color: delta >= 0 ? "#15803d" : "#dc2626" }
+    : { label: "vs Benchmark", value: "—", sub: "—", color: "#aaa" }
+
+  const kpi3: Kpi = arren === 0
+    ? { label: "Área arrendada", value: "0%", sub: "Terra 100% própria", color: "#15803d" }
+    : { label: "Área arrendada", value: `${arren}%`, sub: `Custo ~${arrenSc(arren)} sc/ha`, color: arren <= 15 ? "#d97706" : "#dc2626" }
+
+  return [kpi1, kpi2, kpi3]
+}
+
+function b2Kpis(f: FormSnapshot, score: number): Kpi[] {
+  const ativ  = f.atividade ?? ""
+  const ci    = custoMid(f.custoInsumos ?? "")
+  const prod  = parseProd(f)
+  const hpt   = f.hectaresPorTrabalhador ?? 200
+  const pct   = Math.round(score / 25 * 100)
+  const col   = scoreColor(pct)
+
+  // Labour cost estimate
+  const labourSc = hpt >= 400 ? 1.0 : hpt >= 300 ? 1.5 : hpt >= 200 ? 2.1 : hpt >= 150 ? 3.0 : 4.0
+
+  // Total ops cost (excl. insumos) — benchmark depends on activity
+  const arrenCost = arrenSc(f.percentualArrendado ?? 0)
+  const fuelCost  = 1.8
+  const storCost  = f.temEstruturaPropria ? 1.2 : 2.5
+  const maintCost = 2.8
+  const admCost   = 3.5
+  const totalOps  = arrenCost + labourSc + fuelCost + storCost + maintCost + admCost
+  const bmOps     = 14.1  // soja benchmark operational costs excl. insumos
+
+  const unitMap: Record<string, string> = {
+    soja: "sc/ha", milho: "sc/ha", algodao: "@/ha", cana: "TCH/ha", gado: "@/UA", outro: "un",
+  }
+  const unit = unitMap[ativ] ?? "un"
+  const pctReceita = prod && prod > 0 ? `${(ci / prod * 100).toFixed(1)}% da receita bruta` : "—"
+  const kpi1: Kpi = { label: "Insumos / Defensivos", value: `${ci.toFixed(1)} ${unit}`, sub: pctReceita, color: col }
+
+  const opsDelta = totalOps - bmOps
+  const kpi2: Kpi = { label: "Total Custos Op.", value: `${totalOps.toFixed(1)} ${unit}`, sub: `${opsDelta <= 0 ? "" : "+"}${opsDelta.toFixed(1)} vs benchmark`, color: opsDelta <= 0 ? "#15803d" : "#d97706" }
+
+  const hptLabel = hpt >= 300 ? `≥ 300 ha/funcionário` : hpt >= 150 ? `${hpt} ha/funcionário` : `< 150 ha/funcionário`
+  const kpi3: Kpi = { label: "Mão de obra", value: `${labourSc.toFixed(1)} ${unit}`, sub: hptLabel, color: hpt >= 250 ? "#15803d" : hpt >= 150 ? "#d97706" : "#dc2626" }
+
+  return [kpi1, kpi2, kpi3]
+}
+
+function b3Kpis(f: FormSnapshot, score: number): Kpi[] {
+  const pct = Math.round(score / 25 * 100)
+  const col = scoreColor(pct)
+
+  const frustMap = ["Nunca", "Raramente", "Às vezes", "Frequentemente"]
+  const frustLabel = frustMap[f.frustracaoSafraIdx ?? 0] ?? "—"
+  const frustCol = (f.frustracaoSafraIdx ?? 0) <= 1 ? "#15803d" : (f.frustracaoSafraIdx ?? 0) === 2 ? "#d97706" : "#dc2626"
+
+  const custeioMap: Record<string, [string, string]> = {
+    nao_utilizo: ["Não utiliza", "#15803d"],
+    "25":        ["≤ 25%",       "#15803d"],
+    "26_50":     ["26–50%",      "#d97706"],
+    "51_75":     ["51–75%",      "#d97706"],
+    "76_100":    ["76–100%",     "#dc2626"],
+  }
+  const [custeioVal, custeioCol] = custeioMap[f.percentualCusteio ?? ""] ?? ["—", "#aaa"]
+
+  const kpi1: Kpi = {
+    label: "Trava comercialização",
+    value: f.travaComercializacao == null ? "—" : f.travaComercializacao ? "Sim" : "Não",
+    sub: f.travaComercializacao ? "Margem protegida" : "Exposição ao preço",
+    color: f.travaComercializacao == null ? "#aaa" : f.travaComercializacao ? "#15803d" : "#dc2626",
+  }
+  const kpi2: Kpi = { label: "Custeio bancário", value: custeioVal, sub: "Dependência de crédito", color: custeioCol }
+  const kpi3: Kpi = { label: "Frustração de safra", value: frustLabel, sub: "Últimos 3 anos", color: frustCol }
+
+  void col
+  return [kpi1, kpi2, kpi3]
+}
+
+function b4Kpis(f: FormSnapshot, score: number): Kpi[] {
+  const pct = Math.round(score / 25 * 100)
+  const col = scoreColor(pct)
+
+  const swMap: Record<string, [string, string]> = {
+    utilizo_confio:        ["Utiliza", "#15803d"],
+    utilizo_sem_seguranca: ["Parcial",  "#d97706"],
+    so_escritorio:         ["Limitado", "#d97706"],
+    nao_utilizo:           ["Não usa",  "#dc2626"],
+  }
+  const [swVal, swCol] = swMap[f.usaSoftwareGestao ?? ""] ?? ["—", "#aaa"]
+
+  const baseMap: Record<string, [string, string]> = {
+    dados:       ["Dados",      "#15803d"],
+    misto:       ["Misto",      "#d97706"],
+    experiencia: ["Intuição",   "#dc2626"],
+  }
+  const [baseVal, baseCol] = baseMap[f.baseDecisoes ?? ""] ?? ["—", "#aaa"]
+
+  const kpi1: Kpi = { label: "Software de gestão", value: swVal, sub: "Controle operacional", color: swCol }
+  const kpi2: Kpi = { label: "Base de decisões", value: baseVal, sub: "Método de análise", color: baseCol }
+  const kpi3: Kpi = {
+    label: "Reunião de fechamento",
+    value: f.reuniaoFechamento ? "Realiza" : "Não realiza",
+    sub: "Controle de resultado",
+    color: f.reuniaoFechamento ? "#15803d" : "#dc2626",
+  }
+
+  void col
+  return [kpi1, kpi2, kpi3]
+}
+
+// ── Gauge circular ────────────────────────────────────────────────────────────
 function ScoreGauge({ score, nivel }: { score: number; nivel: string }) {
   const r = 62
   const circ = +(2 * Math.PI * r).toFixed(2)
   const offset = +(circ * (1 - score / 100)).toFixed(2)
   const { color, label } = nivelConfig(nivel)
   return (
-    <svg width="164" height="164" viewBox="0 0 164 164"
-      aria-label={`Pontuação ${score} de 100 — ${label}`}>
+    <svg width="164" height="164" viewBox="0 0 164 164" aria-label={`Pontuação ${score} de 100 — ${label}`}>
       <circle cx="82" cy="82" r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" />
       <circle cx="82" cy="82" r={r} fill="none" stroke={color} strokeWidth="10"
-        strokeLinecap="round"
-        strokeDasharray={circ} strokeDashoffset={offset}
+        strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset}
         transform="rotate(-90 82 82)" />
-      <text x="82" y="74" textAnchor="middle" fill="white"
-        fontSize="36" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
-      <text x="82" y="89" textAnchor="middle" fill="rgba(255,255,255,0.3)"
-        fontSize="10" fontFamily="Arial, sans-serif">de 100</text>
-      <text x="82" y="106" textAnchor="middle" fill={color}
-        fontSize="9" fontWeight="800" fontFamily="Arial, sans-serif" letterSpacing="2">{label.toUpperCase()}</text>
+      <text x="82" y="74" textAnchor="middle" fill="white" fontSize="36" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
+      <text x="82" y="89" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="10" fontFamily="Arial, sans-serif">de 100</text>
+      <text x="82" y="106" textAnchor="middle" fill={color} fontSize="9" fontWeight="800" fontFamily="Arial, sans-serif" letterSpacing="2">{label.toUpperCase()}</text>
     </svg>
   )
 }
 
-// ── Radar (light bg) — "Visão Geral" ───────────────
+// ── Radar (light bg) ──────────────────────────────────────────────────────────
 function RadarLight({ b1, b2, b3, b4 }: { b1: number; b2: number; b3: number; b4: number }) {
   const cx = 130, cy = 118, maxR = 80
   const n  = [b1 / 25, b2 / 25, b3 / 25, b4 / 25]
-  const vx = [cx,                    cx + maxR * n[1], cx,                    cx - maxR * n[3]]
-  const vy = [cy - maxR * n[0],      cy,               cy + maxR * n[2],      cy             ]
+  const vx = [cx,               cx + maxR * n[1], cx,               cx - maxR * n[3]]
+  const vy = [cy - maxR * n[0], cy,               cy + maxR * n[2], cy             ]
   const pt = (i: number) => `${vx[i].toFixed(1)},${vy[i].toFixed(1)}`
   const dataPath = `M ${pt(0)} L ${pt(1)} L ${pt(2)} L ${pt(3)} Z`
   const grid = (s: number) => `M ${cx},${(cy - maxR * s).toFixed(1)} L ${(cx + maxR * s).toFixed(1)},${cy} L ${cx},${(cy + maxR * s).toFixed(1)} L ${(cx - maxR * s).toFixed(1)},${cy} Z`
   const col = [scoreColor(b1 / 25 * 100), scoreColor(b2 / 25 * 100), scoreColor(b3 / 25 * 100), scoreColor(b4 / 25 * 100)]
-
   return (
-    <svg viewBox="0 0 260 238" width="100%" style={{ maxWidth: 280, display: "block" }}
-      aria-label="Radar de pontuação por dimensão gerencial">
+    <svg viewBox="0 0 260 238" width="100%" style={{ maxWidth: 280, display: "block" }}>
       {[0.33, 0.66, 1].map((s, i) => (
         <path key={i} d={grid(s)} fill="none"
           stroke={s === 1 ? "rgba(13,39,68,0.12)" : "rgba(13,39,68,0.06)"}
-          strokeWidth={s === 1 ? 1.5 : 1}
-          strokeDasharray={s < 1 ? "3 4" : undefined} />
+          strokeWidth={s === 1 ? 1.5 : 1} strokeDasharray={s < 1 ? "3 4" : undefined} />
       ))}
       <line x1={cx} y1={cy} x2={cx} y2={cy - maxR} stroke="rgba(13,39,68,0.1)" strokeWidth="1" />
       <line x1={cx} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(13,39,68,0.1)" strokeWidth="1" />
@@ -89,227 +232,154 @@ function RadarLight({ b1, b2, b3, b4 }: { b1: number; b2: number; b3: number; b4
       {[0, 1, 2, 3].map(i => (
         <circle key={i} cx={vx[i]} cy={vy[i]} r="6" fill={col[i]} stroke="white" strokeWidth="1.5" />
       ))}
-      {/* Topo — Operação */}
       <text x={cx} y={cy - maxR - 17} textAnchor="middle" fill="rgba(13,39,68,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.4">OPERAÇÃO</text>
-      <text x={cx} y={cy - maxR - 5}  textAnchor="middle" fill={col[0]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
-        {b1}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan>
-      </text>
-      {/* Direita — Custos */}
+      <text x={cx} y={cy - maxR - 5}  textAnchor="middle" fill={col[0]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">{b1}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan></text>
       <text x={cx + maxR + 9} y={cy - 5} textAnchor="start" fill="rgba(13,39,68,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.4">CUSTOS</text>
-      <text x={cx + maxR + 9} y={cy + 9} textAnchor="start" fill={col[1]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
-        {b2}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan>
-      </text>
-      {/* Baixo — Financeiro */}
+      <text x={cx + maxR + 9} y={cy + 9} textAnchor="start" fill={col[1]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">{b2}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan></text>
       <text x={cx} y={cy + maxR + 16} textAnchor="middle" fill="rgba(13,39,68,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.4">FINANCEIRO</text>
-      <text x={cx} y={cy + maxR + 28} textAnchor="middle" fill={col[2]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
-        {b3}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan>
-      </text>
-      {/* Esquerda — Gestão */}
+      <text x={cx} y={cy + maxR + 28} textAnchor="middle" fill={col[2]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">{b3}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan></text>
       <text x={cx - maxR - 9} y={cy - 5} textAnchor="end" fill="rgba(13,39,68,0.4)" fontSize="8.5" fontFamily="Arial, sans-serif" letterSpacing="1.4">GESTÃO</text>
-      <text x={cx - maxR - 9} y={cy + 9} textAnchor="end" fill={col[3]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">
-        {b4}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan>
-      </text>
+      <text x={cx - maxR - 9} y={cy + 9} textAnchor="end" fill={col[3]} fontSize="13" fontWeight="900" fontFamily="Arial, sans-serif">{b4}<tspan fill="rgba(13,39,68,0.3)" fontSize="10">/25</tspan></text>
     </svg>
   )
 }
 
-// ── B1 Chart: Produção vs Benchmark ─────────────────
+// ── B1 Chart: Produção vs Benchmark ───────────────────────────────────────────
 function B1Chart({ form, score }: { form: FormSnapshot; score: number }) {
-  const prod = parseFloat(form.producaoMedia as string)
+  const prod = parseProd(form)
   const ativ = form.atividade ?? ""
   const col  = scoreColor(score / 25 * 100)
 
-  type Cfg = { bm: number; max: number; unit: string; note: string }
-  const cfgMap: Record<string, Cfg> = {
-    soja:    { bm: 62,  max: 92,  unit: "sc/ha",  note: "Referência Centro-Oeste: 58–65 sc/ha" },
-    milho:   { bm: 120, max: 180, unit: "sc/ha",  note: "Referência safrinha: 110–125 sc/ha"   },
-    algodao: { bm: 280, max: 420, unit: "@/ha",   note: "Referência cerrado: 260–310 @/ha"     },
-    cana:    { bm: 85,  max: 130, unit: "TCH/ha", note: "Referência São Paulo: 80–90 TCH/ha"   },
+  const cfgMap: Record<string, { bm: number; max: number; unit: string; bmLabel: string }> = {
+    soja:    { bm: 62,  max: 95,  unit: "sc/ha",  bmLabel: "Referência: 58–65 sc/ha"  },
+    milho:   { bm: 120, max: 185, unit: "sc/ha",  bmLabel: "Referência: 110–125 sc/ha" },
+    algodao: { bm: 280, max: 420, unit: "@/ha",   bmLabel: "Referência: 260–310 @/ha"  },
+    cana:    { bm: 80,  max: 130, unit: "TCH/ha", bmLabel: "Referência: 75–85 TCH/ha"  },
   }
   const c = cfgMap[ativ]
-  if (!c || isNaN(prod)) return null
+  if (!c || prod == null) return null
 
-  const userPct = Math.min(98, Math.max(3, prod / c.max * 100))
-  const bmPct   = Math.min(98, Math.max(3, c.bm  / c.max * 100))
-  const delta   = prod - c.bm
-  const deltaStr = (delta >= 0 ? "+" : "") + delta.toFixed(1) + " " + c.unit + " em relação ao benchmark"
+  const userPct = Math.min(97, Math.max(4, prod / c.max * 100))
+  const bmPct   = Math.min(97, Math.max(4, c.bm  / c.max * 100))
 
   return (
-    <div style={{ background: "#f8f9fb", borderRadius: 10, padding: "14px 16px", marginBottom: 20, border: "1px solid rgba(13,39,68,0.06)" }}>
+    <div>
       <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
-        Produção média — comparativo
+        Produção ({c.unit})
       </p>
-      {/* Sua operação */}
-      <div style={{ marginBottom: 10 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
-          <span style={{ fontSize: 12, color: "rgba(13,39,68,0.65)" }}>Sua operação</span>
-          <span style={{ fontSize: 13, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>{prod} {c.unit}</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+            <span style={{ fontSize: 12, color: "rgba(13,39,68,0.65)" }}>Sua operação</span>
+            <span style={{ fontSize: 14, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>{prod}</span>
+          </div>
+          <div style={{ height: 12, borderRadius: 6, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${userPct}%`, background: col, borderRadius: 6 }} />
+          </div>
         </div>
-        <div style={{ height: 10, borderRadius: 5, background: "rgba(13,39,68,0.08)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${userPct}%`, background: col, borderRadius: 5 }} />
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+            <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)" }}>Benchmark</span>
+            <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)", fontFamily: "Arial, sans-serif" }}>{c.bm}</span>
+          </div>
+          <div style={{ height: 12, borderRadius: 6, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${bmPct}%`, background: "rgba(13,39,68,0.15)", borderRadius: 6 }} />
+          </div>
         </div>
       </div>
-      {/* Benchmark */}
-      <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
-          <span style={{ fontSize: 12, color: "rgba(13,39,68,0.45)" }}>Benchmark regional</span>
-          <span style={{ fontSize: 12, color: "rgba(13,39,68,0.45)", fontFamily: "Arial, sans-serif" }}>{c.bm} {c.unit}</span>
-        </div>
-        <div style={{ height: 10, borderRadius: 5, background: "rgba(13,39,68,0.08)", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${bmPct}%`, background: "rgba(13,39,68,0.18)", borderRadius: 5 }} />
-        </div>
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10 }}>
-        <span style={{ fontSize: 10, color: "rgba(13,39,68,0.35)", fontStyle: "italic" }}>{c.note}</span>
-        <span style={{ fontSize: 10, fontWeight: 700, color: col }}>{deltaStr}</span>
-      </div>
+      <p style={{ fontSize: 10, color: "rgba(13,39,68,0.35)", marginTop: 10, fontStyle: "italic" }}>{c.bmLabel}</p>
     </div>
   )
 }
 
-// ── B2 Chart: Posição de custo (segmentada) ──────────
-function B2Chart({ form, score }: { form: FormSnapshot; score: number }) {
-  const ativ = form.atividade ?? ""
-  const key  = form.custoInsumos ?? ""
-  const col  = scoreColor(score / 25 * 100)
+// ── B2 Chart: Composição de custos (horizontal bars) ─────────────────────────
+function B2CostChart({ form }: { form: FormSnapshot }) {
+  const ativ    = form.atividade ?? ""
+  const ci      = custoMid(form.custoInsumos ?? "")
+  const hpt     = form.hectaresPorTrabalhador ?? 200
+  const arren   = arrenSc(form.percentualArrendado ?? 0)
+  const labour  = hpt >= 400 ? 1.0 : hpt >= 300 ? 1.5 : hpt >= 200 ? 2.1 : hpt >= 150 ? 3.0 : 4.0
+  const fuel    = 1.8
+  const storage = form.temEstruturaPropria ? 1.2 : 2.5
+  const maint   = 2.8
+  const adm     = 3.5
 
-  type Seg = { k: string; v: number; col: string }
-  type RangeCfg = { segs: Seg[]; unit: string; bmRange: string }
+  const unitMap: Record<string, string> = { soja: "sc/ha", milho: "sc/ha", algodao: "@/ha", cana: "TCH/ha", gado: "@/UA" }
+  const unit = unitMap[ativ] ?? "un"
 
-  const segsGreen  = ["#15803d", "#22c55e"]
-  const segsAmber  = ["#d97706", "#f59e0b"]
-  const segsRed    = ["#ef4444", "#dc2626", "#b91c1c"]
-
-  const cfgMap: Record<string, RangeCfg> = {
-    soja: {
-      unit: "sc soja/ha",
-      bmRange: "≤ 27 sc/ha",
-      segs: [
-        { k: "lte26", v: 25, col: segsGreen[0] },
-        { k: "27",    v: 27, col: segsGreen[1] },
-        { k: "28",    v: 28, col: segsAmber[0] },
-        { k: "29",    v: 29, col: segsAmber[1] },
-        { k: "30",    v: 30, col: segsRed[0]   },
-        { k: "31",    v: 31, col: segsRed[1]   },
-        { k: "32",    v: 32, col: segsRed[1]   },
-        { k: "gte32", v: 34, col: segsRed[2]   },
-      ],
-    },
-    milho: {
-      unit: "sc milho/ha",
-      bmRange: "≤ 62 sc/ha",
-      segs: [
-        { k: "m_lte55", v: 52, col: segsGreen[0] },
-        { k: "m_56_62", v: 59, col: segsGreen[1] },
-        { k: "m_63_68", v: 65, col: segsAmber[0] },
-        { k: "m_69_74", v: 71, col: segsAmber[1] },
-        { k: "m_gte75", v: 78, col: segsRed[0]   },
-      ],
-    },
-    algodao: {
-      unit: "@pluma/ha",
-      bmRange: "≤ 60 @/ha",
-      segs: [
-        { k: "lte50", v: 48, col: segsGreen[0] },
-        { k: "55",    v: 55, col: segsGreen[1] },
-        { k: "60",    v: 60, col: segsAmber[0] },
-        { k: "65",    v: 65, col: segsAmber[1] },
-        { k: "70",    v: 70, col: segsRed[0]   },
-        { k: "75",    v: 75, col: segsRed[1]   },
-        { k: "80",    v: 80, col: segsRed[1]   },
-        { k: "gte80", v: 85, col: segsRed[2]   },
-      ],
-    },
-  }
-  const r = cfgMap[ativ]
-  if (!r) return null
-
-  const userIdx = r.segs.findIndex(s => s.k === key)
-  if (userIdx < 0) return null
-  const userSeg = r.segs[userIdx]
+  const rows: Array<{ label: string; value: number; highlight: boolean }> = [
+    { label: "Insumos",      value: ci,      highlight: true  },
+    { label: "Arrendamento", value: arren,   highlight: false },
+    { label: "Mão de Obra",  value: labour,  highlight: false },
+    { label: "Combustível",  value: fuel,    highlight: false },
+    { label: "Armazenagem",  value: storage, highlight: false },
+    { label: "Manutenção",   value: maint,   highlight: false },
+    { label: "Adm+Fretes",   value: adm,     highlight: false },
+  ]
+  const maxVal = Math.max(...rows.map(r => r.value), 1)
 
   return (
-    <div style={{ background: "#f8f9fb", borderRadius: 10, padding: "14px 16px", marginBottom: 20, border: "1px solid rgba(13,39,68,0.06)" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-        <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", fontFamily: "Arial, sans-serif" }}>
-          Custo de insumos — posição
-        </p>
-        <span style={{ fontSize: 14, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>
-          {userSeg.v} {r.unit}
-        </span>
-      </div>
-
-      {/* Barra segmentada */}
-      <div style={{ display: "flex", gap: 3, height: 16, borderRadius: 8, overflow: "hidden", marginBottom: 10 }}>
-        {r.segs.map((seg, i) => (
-          <div key={seg.k} style={{
-            flex: 1,
-            background: seg.col,
-            opacity: i === userIdx ? 1 : 0.18,
-            borderRadius: i === 0 ? "8px 0 0 8px" : i === r.segs.length - 1 ? "0 8px 8px 0" : 0,
-            position: "relative",
-          }}>
-            {/* Triângulo indicador */}
-            {i === userIdx && (
+    <div>
+      <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
+        Composição de custos ({unit})
+      </p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+        {rows.map(({ label, value, highlight }) => (
+          <div key={label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 11, color: "rgba(13,39,68,0.55)", width: 88, flexShrink: 0, textAlign: "right" }}>{label}</span>
+            <div style={{ flex: 1, position: "relative", height: 18, borderRadius: 4, background: "rgba(13,39,68,0.06)", overflow: "hidden" }}>
               <div style={{
-                position: "absolute", bottom: -8, left: "50%", transform: "translateX(-50%)",
-                width: 0, height: 0,
-                borderLeft: "5px solid transparent", borderRight: "5px solid transparent",
-                borderTop: `6px solid ${seg.col}`,
+                position: "absolute", inset: "0 auto 0 0",
+                width: `${Math.max(value / maxVal * 100, 2)}%`,
+                background: highlight ? "#0d2744" : "#c9a227",
+                borderRadius: 4,
               }} />
-            )}
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 900, color: highlight ? "#0d2744" : "rgba(13,39,68,0.65)", fontFamily: "Arial, sans-serif", width: 34, textAlign: "right" }}>
+              {value.toFixed(1)}
+            </span>
           </div>
         ))}
       </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "rgba(13,39,68,0.4)", marginTop: 14 }}>
-        <span style={{ color: "#15803d", fontWeight: 700 }}>← Mais eficiente</span>
-        <span>Benchmark: {r.bmRange}</span>
-        <span style={{ color: "#dc2626", fontWeight: 700 }}>Mais elevado →</span>
-      </div>
     </div>
   )
 }
 
-// ── B3 Chart: Indicadores financeiros (grid 2×2) ─────
+// ── B3 Chart: Indicadores financeiros ────────────────────────────────────────
 function B3Chart({ form }: { form: FormSnapshot }) {
   const custeioMap: Record<string, [string, string]> = {
-    "nao_utilizo": ["Não utiliza",  "#15803d"],
-    "25":          ["Até 25%",      "#15803d"],
-    "26_50":       ["26–50%",       "#d97706"],
-    "51_75":       ["51–75%",       "#d97706"],
-    "76_100":      ["76–100%",      "#dc2626"],
+    nao_utilizo: ["Não utiliza", "#15803d"],
+    "25":        ["Até 25%",     "#15803d"],
+    "26_50":     ["26–50%",      "#d97706"],
+    "51_75":     ["51–75%",      "#d97706"],
+    "76_100":    ["76–100%",     "#dc2626"],
   }
-  const frustMap = [
-    ["Nunca",           "#15803d"],
-    ["Raramente",       "#15803d"],
-    ["Às vezes",        "#d97706"],
-    ["Frequentemente",  "#dc2626"],
+  const frustMap: [string, string][] = [
+    ["Nunca",          "#15803d"],
+    ["Raramente",      "#15803d"],
+    ["Às vezes",       "#d97706"],
+    ["Frequentemente", "#dc2626"],
   ]
-
   const [custeioLabel, custeioCol] = custeioMap[form.percentualCusteio ?? ""] ?? ["—", "#aaa"]
   const [frustLabel, frustCol]     = frustMap[form.frustracaoSafraIdx ?? 0] ?? ["—", "#aaa"]
 
   const grid = [
-    { label: "Trava comercialização", value: form.travaComercializacao == null ? "—" : form.travaComercializacao ? "Sim" : "Não",  col: form.travaComercializacao == null ? "#aaa" : form.travaComercializacao ? "#15803d" : "#dc2626" },
-    { label: "Leitura de mercado",    value: form.boaLeituraMercado   == null ? "—" : form.boaLeituraMercado   ? "Sim" : "Não",  col: form.boaLeituraMercado   == null ? "#aaa" : form.boaLeituraMercado   ? "#15803d" : "#dc2626" },
+    { label: "Trava comercialização", value: form.travaComercializacao == null ? "—" : form.travaComercializacao ? "Sim" : "Não", col: form.travaComercializacao == null ? "#aaa" : form.travaComercializacao ? "#15803d" : "#dc2626" },
+    { label: "Leitura de mercado",    value: form.boaLeituraMercado   == null ? "—" : form.boaLeituraMercado   ? "Sim" : "Não", col: form.boaLeituraMercado   == null ? "#aaa" : form.boaLeituraMercado   ? "#15803d" : "#dc2626" },
     { label: "Custeio bancário",      value: custeioLabel, col: custeioCol },
     { label: "Frustração de safra",   value: frustLabel,   col: frustCol   },
   ]
 
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div>
       <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
         Indicadores financeiros
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         {grid.map(({ label, value, col }) => (
-          <div key={label} style={{
-            background: "#f8f9fb", borderRadius: 10, padding: "12px 14px",
-            border: `1px solid ${col}30`,
-          }}>
-            <p style={{ fontSize: 10, color: "rgba(13,39,68,0.45)", marginBottom: 5, lineHeight: 1.3 }}>{label}</p>
-            <p style={{ fontSize: 15, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>{value}</p>
+          <div key={label} style={{ background: "rgba(13,39,68,0.03)", borderRadius: 8, padding: "10px 12px", border: `1px solid ${col}28` }}>
+            <p style={{ fontSize: 10, color: "rgba(13,39,68,0.45)", marginBottom: 4, lineHeight: 1.3 }}>{label}</p>
+            <p style={{ fontSize: 16, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>{value}</p>
           </div>
         ))}
       </div>
@@ -317,45 +387,44 @@ function B3Chart({ form }: { form: FormSnapshot }) {
   )
 }
 
-// ── B4 Chart: Práticas de gestão (barras) ───────────
+// ── B4 Chart: Práticas de gestão ──────────────────────────────────────────────
 function B4Chart({ form }: { form: FormSnapshot }) {
   const swMap: Record<string, [string, string, number]> = {
-    "utilizo_confio":        ["Utiliza e confia",      "#15803d", 100],
-    "utilizo_sem_seguranca": ["Utiliza com ressalvas",  "#d97706",  60],
-    "so_escritorio":         ["Só no escritório",       "#d97706",  35],
-    "nao_utilizo":           ["Não utiliza",            "#dc2626",  10],
+    utilizo_confio:        ["Utiliza e confia",     "#15803d", 100],
+    utilizo_sem_seguranca: ["Utiliza com ressalvas", "#d97706",  60],
+    so_escritorio:         ["Só no escritório",      "#d97706",  35],
+    nao_utilizo:           ["Não utiliza",           "#dc2626",  10],
   }
   const baseMap: Record<string, [string, string, number]> = {
-    "dados":       ["Dados e relatórios",   "#15803d", 100],
-    "misto":       ["Dados + experiência",  "#d97706",  65],
-    "experiencia": ["Experiência",          "#dc2626",  30],
+    dados:       ["Dados e relatórios",  "#15803d", 100],
+    misto:       ["Dados + experiência", "#d97706",  65],
+    experiencia: ["Experiência",         "#dc2626",  30],
   }
+  const [swLabel, swCol, swPct]       = swMap[form.usaSoftwareGestao ?? ""]   ?? ["—", "#aaa", 0]
+  const [baseLabel, baseCol, basePct] = baseMap[form.baseDecisoes ?? ""]      ?? ["—", "#aaa", 0]
 
-  const [swLabel, swCol, swPct]     = swMap[form.usaSoftwareGestao ?? ""]   ?? ["—", "#aaa", 0]
-  const [baseLabel, baseCol, basePct] = baseMap[form.baseDecisoes ?? ""]    ?? ["—", "#aaa", 0]
-
-  const practices: Array<{ label: string; status: string; col: string; pct: number }> = [
-    { label: "Software de gestão",    status: swLabel,                                          col: swCol,                                     pct: swPct   },
-    { label: "Conhece custo/unidade", status: form.sabeCustoPorUnidade ? "Sim" : "Não",         col: form.sabeCustoPorUnidade ? "#15803d" : "#dc2626", pct: form.sabeCustoPorUnidade ? 100 : 0  },
-    { label: "Clareza de despesas",   status: form.clarezaCustos       ? "Sim" : "Não",         col: form.clarezaCustos       ? "#15803d" : "#dc2626", pct: form.clarezaCustos       ? 100 : 0  },
-    { label: "Base de decisão",       status: baseLabel,                                        col: baseCol,                                   pct: basePct },
-    { label: "Reunião de fechamento", status: form.reuniaoFechamento   ? "Sim" : "Não",         col: form.reuniaoFechamento   ? "#15803d" : "#dc2626", pct: form.reuniaoFechamento   ? 100 : 0  },
+  const practices = [
+    { label: "Software de gestão",    status: swLabel,   col: swCol,   pct: swPct   },
+    { label: "Conhece custo/unidade", status: form.sabeCustoPorUnidade ? "Sim" : "Não", col: form.sabeCustoPorUnidade ? "#15803d" : "#dc2626", pct: form.sabeCustoPorUnidade ? 100 : 0 },
+    { label: "Clareza de despesas",   status: form.clarezaCustos ? "Sim" : "Não",       col: form.clarezaCustos ? "#15803d" : "#dc2626",       pct: form.clarezaCustos ? 100 : 0       },
+    { label: "Base de decisão",       status: baseLabel, col: baseCol, pct: basePct },
+    { label: "Reunião de fechamento", status: form.reuniaoFechamento ? "Sim" : "Não",   col: form.reuniaoFechamento ? "#15803d" : "#dc2626",   pct: form.reuniaoFechamento ? 100 : 0   },
   ]
 
   return (
-    <div style={{ background: "#f8f9fb", borderRadius: 10, padding: "14px 16px", marginBottom: 20, border: "1px solid rgba(13,39,68,0.06)" }}>
+    <div>
       <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
-        Práticas de gestão gerencial
+        Práticas gerenciais
       </p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
         {practices.map(({ label, status, col, pct }) => (
           <div key={label}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 5 }}>
-              <span style={{ fontSize: 12, color: "rgba(13,39,68,0.6)" }}>{label}</span>
+              <span style={{ fontSize: 11, color: "rgba(13,39,68,0.55)" }}>{label}</span>
               <span style={{ fontSize: 12, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif" }}>{status}</span>
             </div>
-            <div style={{ height: 7, borderRadius: 4, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${pct}%`, background: col, borderRadius: 4 }} />
+            <div style={{ height: 6, borderRadius: 3, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${pct}%`, background: col, borderRadius: 3 }} />
             </div>
           </div>
         ))}
@@ -364,24 +433,26 @@ function B4Chart({ form }: { form: FormSnapshot }) {
   )
 }
 
-// ── BlocoCard ────────────────────────────────────────
+// ── BlocoCard (KPI row + 2-col body) ──────────────────────────────────────────
 function BlocoCard({
-  numero, titulo, score, texto, recomendacoes, chart,
+  numero, titulo, score, texto, recomendacoes, chart, kpis,
 }: {
   numero: number; titulo: string; score: number
   texto: string; recomendacoes: string[]
   chart?: React.ReactNode
+  kpis: Kpi[]
 }) {
   const pct = Math.round(score / 25 * 100)
   const col = scoreColor(pct)
   const lbl = scoreLabelShort(pct)
-  const arcR = 13
-  const arcCirc  = +(2 * Math.PI * arcR).toFixed(2)
-  const arcOff   = +(arcCirc * (1 - pct / 100)).toFixed(2)
+  const arcR    = 13
+  const arcCirc = +(2 * Math.PI * arcR).toFixed(2)
+  const arcOff  = +(arcCirc * (1 - pct / 100)).toFixed(2)
 
   return (
     <div style={{ borderRadius: 16, overflow: "hidden", border: "1px solid rgba(13,39,68,0.08)", boxShadow: "0 1px 4px rgba(0,0,0,0.05)" }}>
-      {/* Header */}
+
+      {/* ── Header ── */}
       <div style={{ background: "#0d2744", padding: "16px 24px", display: "flex", alignItems: "center", gap: 14 }}>
         <div style={{
           width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
@@ -398,51 +469,78 @@ function BlocoCard({
           <svg width="34" height="34" viewBox="0 0 34 34">
             <circle cx="17" cy="17" r={arcR} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
             <circle cx="17" cy="17" r={arcR} fill="none" stroke={col} strokeWidth="3.5"
-              strokeLinecap="round"
-              strokeDasharray={arcCirc} strokeDashoffset={arcOff}
+              strokeLinecap="round" strokeDasharray={arcCirc} strokeDashoffset={arcOff}
               transform="rotate(-90 17 17)" />
-            <text x="17" y="21" textAnchor="middle" fill="white"
-              fontSize="9.5" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
+            <text x="17" y="21" textAnchor="middle" fill="white" fontSize="9.5" fontWeight="900" fontFamily="Arial, sans-serif">{score}</text>
           </svg>
           <span style={{
             fontSize: 10, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase",
             padding: "3px 10px", borderRadius: 999,
             color: col, background: `${col}18`, border: `1px solid ${col}40`,
-          }}>
-            {lbl}
-          </span>
+          }}>{lbl}</span>
         </div>
       </div>
 
-      {/* Body */}
-      <div style={{ background: "white", padding: "20px 24px" }}>
-        <div style={{ height: 2, borderRadius: 2, marginBottom: 20, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+      {/* ── KPI row ── */}
+      <div style={{
+        background: "#f4f6fa", padding: "16px 24px",
+        display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16,
+        borderBottom: "1px solid rgba(13,39,68,0.07)",
+      }}>
+        {kpis.map(kpi => (
+          <div key={kpi.label}>
+            <p style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 3, fontFamily: "Arial, sans-serif" }}>
+              {kpi.label}
+            </p>
+            <p style={{ fontSize: 22, fontWeight: 900, color: kpi.color, fontFamily: "Arial, sans-serif", lineHeight: 1.1, marginBottom: 3 }}>
+              {kpi.value}
+            </p>
+            <p style={{ fontSize: 11, color: "rgba(13,39,68,0.48)", lineHeight: 1.3 }}>
+              {kpi.sub}
+            </p>
+          </div>
+        ))}
+      </div>
 
-        {/* Chart */}
-        {chart}
+      {/* ── 2-col body ── */}
+      <div style={{ background: "white", display: "flex", flexWrap: "wrap", gap: 0 }}>
 
-        <p style={{ fontSize: 14, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, maxWidth: "62ch", whiteSpace: "pre-line" }}>
-          {texto.replace(/\\n/g, "\n")}
-        </p>
+        {/* Left — chart */}
+        <div style={{
+          flex: "0 0 260px", minWidth: 0,
+          padding: "20px 20px 20px 24px",
+          borderRight: "1px solid rgba(13,39,68,0.06)",
+        }}>
+          {chart}
+        </div>
 
-        <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
-          <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
-            Recomendações prioritárias
+        {/* Right — analysis + recs */}
+        <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
+          <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+
+          <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+            {texto.replace(/\\n/g, "\n")}
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {recomendacoes.map((rec, i) => (
-              <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                <div style={{
-                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 9, fontWeight: 900,
-                  background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
-                }}>
-                  {i + 1}
+
+          <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
+            <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
+              Recomendações prioritárias
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {recomendacoes.map((rec, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <div style={{
+                    width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 9, fontWeight: 900,
+                    background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
+                  }}>
+                    {i + 1}
+                  </div>
+                  <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
                 </div>
-                <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -450,7 +548,7 @@ function BlocoCard({
   )
 }
 
-// ── Page ─────────────────────────────────────────────
+// ── Page ──────────────────────────────────────────────────────────────────────
 export default async function RelatorioPage({
   params,
 }: {
@@ -468,6 +566,11 @@ export default async function RelatorioPage({
   const b2ana = analisarB2(form as FormSnapshot, scores.b2)
   const b3ana = analisarB3(form as FormSnapshot, scores.b3)
   const b4ana = analisarB4(form as FormSnapshot, scores.b4)
+
+  const k1 = b1Kpis(form as FormSnapshot, scores.b1)
+  const k2 = b2Kpis(form as FormSnapshot, scores.b2)
+  const k3 = b3Kpis(form as FormSnapshot, scores.b3)
+  const k4 = b4Kpis(form as FormSnapshot, scores.b4)
 
   const nomeDisplay    = form.nome?.split(" ")[0] ?? "Produtor"
   const atividadeLabel = ATIVIDADE_LABEL[form.atividade ?? ""] ?? form.atividade
@@ -497,15 +600,12 @@ export default async function RelatorioPage({
       <div style={{ background: "#0d2744" }}>
         <div style={{ maxWidth: 900, margin: "0 auto", padding: "36px 20px 28px" }}>
 
-          {/* Print logo */}
           <div className="hidden print:flex" style={{ alignItems: "center", marginBottom: 28 }}>
             <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={140} height={30} style={{ height: 28, width: "auto" }} />
             <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 12, marginLeft: "auto" }}>{dataCapt}</span>
           </div>
 
-          {/* Two-column */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 28, alignItems: "center" }}>
-            {/* Left */}
             <div style={{ flex: "1 1 260px", minWidth: 0 }}>
               <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", fontFamily: "Arial, sans-serif", marginBottom: 10 }}>
                 O Conselho Agro &nbsp;·&nbsp; Diagnóstico Gerencial
@@ -516,7 +616,6 @@ export default async function RelatorioPage({
               <p style={{ color: "rgba(255,255,255,0.38)", fontSize: 13, marginBottom: 20 }}>
                 {atividadeLabel}{sistemaLabel ? ` · ${sistemaLabel}` : ""} · {dataCapt}
               </p>
-              {/* Score bars inline */}
               <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 260 }}>
                 {([
                   ["Operação",   scores.b1],
@@ -524,13 +623,13 @@ export default async function RelatorioPage({
                   ["Financeiro", scores.b3],
                   ["Gestão",     scores.b4],
                 ] as [string, number][]).map(([lbl, s]) => {
-                  const pct = Math.round(s / 25 * 100)
-                  const c   = scoreColor(pct)
+                  const p = Math.round(s / 25 * 100)
+                  const c = scoreColor(p)
                   return (
                     <div key={lbl} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <span style={{ color: "rgba(255,255,255,0.38)", fontSize: 11, width: 68, flexShrink: 0 }}>{lbl}</span>
                       <div style={{ flex: 1, height: 4, borderRadius: 2, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${pct}%`, background: c, borderRadius: 2 }} />
+                        <div style={{ height: "100%", width: `${p}%`, background: c, borderRadius: 2 }} />
                       </div>
                       <span style={{ color: c, fontSize: 11, fontWeight: 900, width: 20, textAlign: "right", flexShrink: 0 }}>{s}</span>
                     </div>
@@ -539,7 +638,6 @@ export default async function RelatorioPage({
               </div>
             </div>
 
-            {/* Right — Gauge */}
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, flexShrink: 0 }}>
               <ScoreGauge score={scores.total} nivel={nivel} />
               <span style={{
@@ -552,22 +650,20 @@ export default async function RelatorioPage({
             </div>
           </div>
         </div>
-
-        {/* Divider dourado */}
         <div style={{ height: 3, background: "linear-gradient(90deg, transparent 0%, #c9a227 20%, #e8c84a 50%, #c9a227 80%, transparent 100%)" }} />
       </div>
 
       {/* ── Body ── */}
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px" }}>
 
-        {/* CTA */}
+        {/* CTA topo */}
         <div className="print:hidden" style={{ marginBottom: 24, borderRadius: 16, border: "1px solid rgba(201,162,39,0.2)", background: "rgba(255,255,255,0.85)", overflow: "hidden" }}>
           <div style={{ padding: "16px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
             <div style={{ flex: 1, minWidth: 200 }}>
               <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
               <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.</p>
             </div>
-            <Link href={`/inscricao/${id}`} style={{
+            <Link href={`/checkout/${id}`} style={{
               display: "inline-flex", alignItems: "center", gap: 8,
               padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
               fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", textDecoration: "none", flexShrink: 0,
@@ -578,13 +674,12 @@ export default async function RelatorioPage({
           </div>
         </div>
 
-        {/* Intro + Radar lado a lado */}
+        {/* Intro + Radar */}
         <div style={{
-          background: "white", borderRadius: 16, padding: "24px 24px", marginBottom: 20,
+          background: "white", borderRadius: 16, padding: "24px", marginBottom: 20,
           border: "1px solid rgba(13,39,68,0.06)", boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
           display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center",
         }}>
-          {/* Texto intro */}
           <div style={{ flex: "1 1 240px", minWidth: 0 }}>
             <p style={{ fontSize: 14, color: "rgba(13,39,68,0.75)", lineHeight: 1.9 }}>
               {nomeDisplay}, esta análise avaliou sua operação em{" "}
@@ -599,7 +694,6 @@ export default async function RelatorioPage({
                 : "oportunidades de melhoria estrutural relevantes em múltiplas frentes. Um conselho especializado pode acelerar essa transformação."}
             </p>
           </div>
-          {/* Radar */}
           <div style={{ flexShrink: 0, width: "min(100%, 280px)" }}>
             <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.35)", marginBottom: 6, textAlign: "center", fontFamily: "Arial, sans-serif" }}>Visão geral por dimensão</p>
             <RadarLight b1={scores.b1} b2={scores.b2} b3={scores.b3} b4={scores.b4} />
@@ -611,21 +705,25 @@ export default async function RelatorioPage({
           <BlocoCard
             numero={1} titulo="Operação & Produção"
             score={scores.b1} texto={b1ana.texto} recomendacoes={b1ana.recomendacoes}
+            kpis={k1}
             chart={<B1Chart form={form as FormSnapshot} score={scores.b1} />}
           />
           <BlocoCard
             numero={2} titulo="Custos & Comercialização"
             score={scores.b2} texto={b2ana.texto} recomendacoes={b2ana.recomendacoes}
-            chart={<B2Chart form={form as FormSnapshot} score={scores.b2} />}
+            kpis={k2}
+            chart={<B2CostChart form={form as FormSnapshot} />}
           />
           <BlocoCard
-            numero={3} titulo="Financeiro"
+            numero={3} titulo="Saúde Financeira"
             score={scores.b3} texto={b3ana.texto} recomendacoes={b3ana.recomendacoes}
+            kpis={k3}
             chart={<B3Chart form={form as FormSnapshot} />}
           />
           <BlocoCard
-            numero={4} titulo="Gestão"
+            numero={4} titulo="Maturidade Gerencial"
             score={scores.b4} texto={b4ana.texto} recomendacoes={b4ana.recomendacoes}
+            kpis={k4}
             chart={<B4Chart form={form as FormSnapshot} />}
           />
         </div>
@@ -642,7 +740,7 @@ export default async function RelatorioPage({
           <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
             Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional.
           </p>
-          <Link href={`/inscricao/${id}`} style={{
+          <Link href={`/checkout/${id}`} style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
             fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",

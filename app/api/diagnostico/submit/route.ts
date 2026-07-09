@@ -118,23 +118,21 @@ export async function POST(req: NextRequest) {
     ...(cpfCnpj     ? { cpfCnpj }     : {}),
   }
 
-  try {
-    const res = await fetch(`${baseUrl}/api/diagnostico-lead`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
+  // Registra lead no MentoraSys — não bloqueante: falha não impede o usuário de ver o relatório
+  fetch(`${baseUrl}/api/diagnostico-lead`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  })
+    .then(res => {
+      if (!res.ok) res.text().then(err => console.error("[diagnostico/submit] MentoraSys error:", res.status, err))
+      else console.log("[diagnostico/submit] Lead registrado no MentoraSys")
     })
+    .catch(err => console.error("[diagnostico/submit] MentoraSys conexão:", err))
 
-    if (!res.ok) {
-      const err = await res.text()
-      console.error("[diagnostico/submit] Erro MentoraSys:", res.status, err)
-      return NextResponse.json({ error: "Erro ao registrar diagnóstico" }, { status: 502 })
-    }
-
-    const data = await res.json()
-
-    // Send email — await so the serverless function doesn't terminate before Resend completes
-    if (email && linkDiagnostico) {
+  // Envia e-mail com o link do relatório
+  if (email && linkDiagnostico) {
+    try {
       const emailResult = await resend.emails.send({
         from: FROM,
         to: email,
@@ -146,11 +144,10 @@ export async function POST(req: NextRequest) {
       } else {
         console.log("[diagnostico/submit] Email enviado:", emailResult.data?.id)
       }
+    } catch (err) {
+      console.error("[diagnostico/submit] Resend conexão:", err)
     }
-
-    return NextResponse.json({ ok: true, lead_id: data.lead_id }, { status: 201 })
-  } catch (err) {
-    console.error("[diagnostico/submit] Erro de conexão:", err)
-    return NextResponse.json({ error: "Erro de conexão" }, { status: 502 })
   }
+
+  return NextResponse.json({ ok: true }, { status: 201 })
 }

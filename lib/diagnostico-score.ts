@@ -164,8 +164,8 @@ function sojaB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   if (prod >= 62 && arren === 0) {
     const texto = `Produtividade alinhada ao benchmark de mercado (${prod} sc/ha) sustentada pela principal vantagem estrutural do agronegócio: área 100% própria. Enquanto operações comparáveis destinam de 8 a 12 sc/ha ao arrendamento, esta fazenda converte esse diferencial integralmente em resultado. Com ${prod} sc/ha e sem custo de arrendamento, a margem disponível para reinvestimento é expressivamente superior à média do setor.\n\nEste patamar de produtividade é benchmark — não gera conforto nos anos de margem comprimida, mas é suficiente para cobrir todos os custos com terra própria. O desafio estratégico é evoluir para 68–70 sc/ha, nível que amplia a resiliência da operação.`
     if (!f.temEstruturaPropria) recs.push("Estrutura de armazenagem própria — com 100% de terra própria, o retorno sobre o investimento em armazém é típico de 3 a 5 safras")
-    recs.push("Definir meta de produtividade de 68–70 sc/ha para os próximos 3 ciclos, com análise de solo e escolha de variedades por talhão")
-    recs.push("Investir em monitoramento de solo e nutrição de precisão para identificar os principais gargalos de produtividade nas áreas de menor desempenho")
+    recs.push("Definir meta de produtividade de 68–70 sc/ha para os próximos 3 ciclos — cada saca adicional acima de 62 sc/ha converte-se integralmente em margem com terra própria, tornando o investimento em produtividade especialmente rentável nesta estrutura")
+    recs.push("Calcular o resultado financeiro por área ou talhão (receita menos custo direto) para identificar onde a margem por hectare é mais alta — direciona onde concentrar investimento de produtividade")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -198,8 +198,8 @@ function sojaB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
   if (prod < 55 && arren === 0) {
     const texto = `A produtividade de ${prod} sc/ha está significativamente abaixo do benchmark de mercado (62 sc/ha). A terra 100% própria é o único elemento estrutural que mantém a operação de pé — mas não compensa indefinidamente uma produtividade abaixo de 55 sc/ha. Em ${prod} sc/ha, mesmo com custos controlados, a margem tende a ser insuficiente para cobrir depreciação e remuneração do capital.\n\nO problema não é de gestão financeira — é de competência agronômica. A terra própria dá tempo para corrigir, mas não elimina a urgência.`
-    recs.push("Contratar consultoria agronômica urgente — análise de solo, nutrição e protocolo de manejo por talhão são a prioridade antes de qualquer decisão financeira")
-    recs.push("Reduzir temporariamente a área plantada para concentrar investimento agronômico nas melhores áreas e recuperar produtividade para 60+ sc/ha")
+    recs.push("Calcular o custo de produção real desta safra com apuração completa de receita e despesas — o resultado financeiro líquido por hectare define a extensão do problema e a capacidade de investimento para recuperação")
+    recs.push("Reduzir temporariamente a área plantada para concentrar o capital disponível nas áreas de melhor histórico e recuperar produtividade para 60+ sc/ha com menor risco")
     recs.push("Comparar resultados de produtividade com fazendas da mesma microrregião — identificar o gap técnico e criar plano de recuperação com metas anuais mensuráveis")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -207,7 +207,7 @@ function sojaB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   if (prod < 55 && arren >= 45) {
     const texto = `Situação crítica: produtividade de ${prod} sc/ha combinada com alta dependência de arrendamento resulta em margem operacional estruturalmente negativa. O custo de arrendamento (8–15 sc/ha) supera ou se aproxima da margem disponível sobre os custos de produção. Esta operação está consumindo capital — seja de reserva, seja de custeio bancário — para se manter funcionando.\n\nA ação mais urgente é uma revisão radical do modelo de negócio: reduzir área arrendada, recuperar produtividade agronômica e ajustar o volume de operação à capacidade real de resultado.`
     recs.push("Encerrar ou renegociar os contratos de arrendamento mais onerosos imediatamente — reduzir área total até o nível viável com a produtividade atual")
-    recs.push("Contratar diagnóstico agronômico externo — identificar causa raiz da baixa produtividade para que a próxima safra já comece com protocolo corrigido")
+    recs.push("Levantar o custo de produção detalhado das últimas 2 safras e comparar com fazendas de referência na mesma microrregião — identificar em qual linha de custo está o maior desvio e onde há margem de recuperação")
     recs.push("Levantar o resultado real das últimas 3 safras com custo completo incluindo arrendamento — sem esse número, não é possível tomar decisão estrutural correta")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -269,8 +269,8 @@ function sojaB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
   if (ci >= 32) {
     const texto = `Custo de insumos em patamar crítico: ${ci} sc/ha representa ${pctCusto}% da receita bruta — acima do threshold de viabilidade para operações de soja a este nível de produtividade. Acima de 32 sc/ha de insumos, a operação entra na zona onde qualquer queda de preço ou frustração de safra resulta em prejuízo líquido, independentemente de outros controles.\n\nA revisão do protocolo de insumos é urgente. Não se trata de cortar investimento agronômico, mas de reposicionar o custo: revisar doses, fontes de fertilizante e calendário de aplicação com suporte técnico.`
-    recs.push("Auditoria imediata do protocolo de insumos com agrônomo externo — revisar doses de fertilizante, fontes e calendário de aplicação para identificar cortes sem perda de produtividade")
-    recs.push("Calcular o custo de insumos por talhão — muitas vezes 30% da área concentra 50% do custo de fertilizante por razões de solo específicas que podem ser corrigidas")
+    recs.push("Mapear o custo de insumos por categoria (fertilizante, semente, defensivo) e identificar qual linha representa o maior desvio em relação ao benchmark de 26–28 sc/ha — é o ponto de partida para priorizar a renegociação")
+    recs.push("Solicitar cotação de insumos com 3 fornecedores distintos para o próximo ciclo — benchmarking de compra é a forma mais rápida de identificar se o desvio está no preço pago ou no volume consumido")
     recs.push("Negociar barter com trading para insumos do próximo ciclo — trava o custo em reais/soja sem exposição cambial e sem saída de caixa antecipada")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -300,7 +300,7 @@ function milhoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   // Milho safrinha: benchmark 120 sc/ha, ótimo 140+
   if (prod >= 140 && arren === 0) {
     const texto = `Produtividade de milho safrinha de ${prod} sc/ha está expressivamente acima do benchmark de mercado (120 sc/ha para o Centro-Oeste). Com terra 100% própria, o diferencial de custo de arrendamento (equivalente a 9–16 sc de milho/ha) é integralmente capturado como margem. Esta combinação — alta produtividade e sem custo de terra — posiciona a operação entre os 10% mais rentáveis do milho safrinha brasileiro.\n\nO milho safrinha como segunda safra sobre a soja é um dos melhores sistemas de geração de renda por hectare quando a produtividade supera 130 sc/ha. Com ${prod} sc/ha, o custo fixo da infraestrutura já está diluído na soja — o milho gera caixa praticamente limpo.`
-    recs.push("Registrar e comparar produtividade por talhão entre safras para identificar os que responem melhor ao milho safrinha e otimizar o protocolo de manejo")
+    recs.push("Calcular o resultado financeiro do milho safrinha separado da soja — receita menos custo direto da segunda safra — para evidenciar quanto o milho está contribuindo para o resultado total da propriedade")
     recs.push("Avaliar estrutura de armazenagem para milho: com ${prod} sc/ha, o ganho de venda fora do pico de colheita pode ser de R$5–10/sc adicional")
     recs.push("Implantar trava de comercialização para 30% do milho antes do plantio da soja (que define o calendário da safrinha) — garante margem mínima independente do preço")
     return { texto, recomendacoes: fill3(recs, []) }
@@ -308,17 +308,17 @@ function milhoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
   if (prod >= 120 && prod < 140 && arren === 0) {
     const texto = `Produtividade de ${prod} sc/ha no benchmark de mercado para milho safrinha, com a vantagem estrutural de 100% de terra própria. O milho safrinha tem margem bruta naturalmente mais estreita que a soja (23–27% vs 30–34%) mas, como segunda safra sobre infraestrutura já amortizada, gera caixa com custo fixo baixo.\n\nCom ${prod} sc/ha e sem arrendamento, o milho safrinha é uma fonte complementar de resultado expressiva. O desafio é manter este patamar com as crescentes restrições de janela de plantio no Centro-Oeste.`
-    recs.push("Monitorar a janela de plantio por safra — milho safrinha plantado após 10 de fevereiro tem risco crescente de veranico; otimizar o calendário da soja para liberar área mais cedo")
-    recs.push("Testar variedades de ciclo mais curto para ampliar a janela de plantio segura e reduzir risco de estresse hídrico no enchimento de grãos")
-    recs.push("Avaliar custo de insumos de safrinha separado da soja — o protocolo de safrinha tem potencial de corte em fertilizante (aproveitamento da adubação da soja) sem impacto em produtividade")
+    recs.push("Calcular o resultado financeiro do milho safrinha das últimas 3 safras — produtividade, receita e custo direto — para avaliar tendência de melhora ou deterioração da margem da segunda safra")
+    recs.push("Comparar o custo de insumos do milho safrinha com o benchmark do setor: qualquer desvio acima de 62 sc/ha de insumos compromete a margem estreita da segunda safra")
+    recs.push("Avaliar o custo de oportunidade de não fazer a safrinha — o capital e a infraestrutura empregados geram mais retorno no milho ou em outra destinação?")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   if (prod < 100) {
-    const texto = `Produtividade de milho safrinha de ${prod} sc/ha está abaixo do threshold de viabilidade econômica para a maioria das regiões do Centro-Oeste (90–100 sc/ha mínimo). Neste patamar, o milho safrinha deixa de ser uma alavanca de resultado e passa a ser uma fonte de custo adicional sobre a operação de soja.\n\nAs causas mais frequentes de baixa produtividade no milho safrinha são: plantio tardio (após 15 de fevereiro), estresse hídrico no enchimento, population stand inadequada e escolha de híbrido de ciclo longo. Uma auditoria agronômica específica da safrinha é o caminho mais rápido para correção.`
-    recs.push("Avaliar viabilidade de manter a cultura de milho safrinha com esta produtividade — calcular se o resultado compensa o custo e risco adicional versus deixar a área em pousio ou pastagem")
-    recs.push("Revisão técnica do sistema safrinha: avaliar data de plantio, densidade, híbrido e adubação específicos para as condições de segunda safra da propriedade")
-    recs.push("Considerar tecnologias de mitigação de risco hídrico (déficit hídrico é o principal limitante de produtividade da safrinha) como pivô central para as áreas de maior potencial")
+    const texto = `Produtividade de milho safrinha de ${prod} sc/ha está abaixo do threshold de viabilidade econômica para a maioria das regiões do Centro-Oeste (90–100 sc/ha mínimo). Neste patamar, o milho safrinha deixa de ser uma alavanca de resultado e passa a ser uma fonte de custo adicional sobre a operação de soja.\n\nO impacto financeiro é direto: com custos de segunda safra de 55–65 sc/ha e produtividade abaixo de 100 sc/ha, a margem bruta é de apenas 35–45 sc/ha antes dos custos operacionais — menos de R$1.700/ha ao preço atual, insuficiente para remunerar o capital mobilizado.`
+    recs.push("Calcular o resultado financeiro líquido do milho safrinha com a produtividade atual — se a atividade está gerando margem negativa, é necessário revisar o modelo de negócio da segunda safra antes de comprometer mais capital")
+    recs.push("Avaliar se o investimento adicional para elevar a produtividade da safrinha tem retorno financeiro positivo frente à margem atual — calcular o payback antes de qualquer decisão de expansão")
+    recs.push("Comparar o resultado do milho safrinha com a alternativa de arrendamento da área após a soja — em algumas situações, alugar a área para terceiros produz resultado superior com risco zero")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -326,9 +326,9 @@ function milhoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   return {
     texto: `Produtividade de milho safrinha de ${prod} sc/ha ${prod >= 120 ? "no benchmark" : "abaixo do benchmark"} de mercado (referência: 120 sc/ha). ${arren === 0 ? "Terra própria garante a viabilidade da operação mesmo com margem de safrinha mais estreita." : "O custo de arrendamento comprime ainda mais a margem já estreita do milho safrinha."}`,
     recomendacoes: fill3(recs, [
-      "Monitorar janela de plantio da safrinha para garantir semeadura antes de 10 de fevereiro",
-      "Avaliar protocolo de adubação de safrinha separado da soja — potencial de redução de custo sem perda de produtividade",
-      "Registrar produtividade por talhão para identificar as áreas de maior retorno no milho safrinha",
+      "Calcular o resultado financeiro do milho safrinha separado da soja para evidenciar a contribuição real da segunda safra ao resultado total",
+      "Comparar o custo de insumos da safrinha com o benchmark do setor — desvio acima de 62 sc/ha compromete a margem estreita da segunda safra",
+      "Registrar produtividade e margem por área para identificar onde o milho safrinha gera maior retorno financeiro",
     ]),
   }
 }
@@ -348,15 +348,17 @@ function milhoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   if (ci <= 55) {
     const texto = `Custo de insumos de ${ci} sc milho/ha é excelente para o benchmark da cultura — representa ${pctCusto}% da receita bruta a ${prod} sc/ha. Em relação à soja, equivale a menos de 26 sc soja/ha pela relação de troca de preço, o que posiciona esta operação no piso histórico de custo de insumos do Centro-Oeste.\n\nCom ${ci} sc/ha de insumos e ${prod} sc/ha de produção, a margem bruta antes dos custos operacionais é de ${prod - ci} sc/ha (${((prod - ci) / prod * 100).toFixed(0)}% da receita) — base sólida para o sistema integrado soja-milho.`
     recs.push(trava ? "Manter política de trava de comercialização: garantir preço mínimo antes do plantio protege a margem e permite comprometer insumos da próxima safra com segurança" : "Implantar trava de comercialização do milho: com custo de insumos eficiente, a trava garante que a margem operacional seja capturada independentemente do preço na colheita")
-    recs.push("Revisar anualmente o protocolo de adubação em função do residual da soja anterior — o aproveitamento do potássio e do enxofre residual é a principal alavanca para manter o custo neste patamar")
+    recs.push("Benchmarcar o custo de insumos com operações de milho safrinha da mesma microrregião — identificar se há ganho de preço de compra disponível via negociação com cooperativa ou distribuidor direto")
     recs.push("Monitorar a relação milho/soja (sc milho = quantas sc soja) como indicador de quando travar a comercialização — relação acima de 2,3 é favorável para venda de milho")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   if (ci >= 66) {
-    const texto = `Custo de insumos de ${ci} sc milho/ha representa ${pctCusto}% da receita bruta — acima do benchmark de referência para milho no Centro-Oeste (57–62 sc/ha) e equivalente a mais de 30 sc soja/ha pela relação de troca. Neste patamar, a margem operacional do milho fica sob pressão mesmo com produtividade de benchmark (120 sc/ha).\n\nA revisão do protocolo de insumos é prioritária. O principal ajuste está na adubação de base: para o milho safrinha, o residual da soja cobre parte das necessidades de K e S — subdimensionar essa contribuição leva à superdosagem de fertilizante.`
-    recs.push("Realizar análise de solo após a soja para quantificar o residual de nutrientes antes de definir a adubação do milho — o ganho de 8–10 sc milho/ha de custo é acessível sem perda de produtividade")
-    recs.push("Comparar o custo de insumos do milho com fazendas da mesma microrregião — benchmarking local identifica se o desvio está em fertilizante, semente ou defensivos")
+    const desvioSc = ci - 62
+    const desvioReais = (desvioSc * 50).toFixed(0)
+    const texto = `Custo de insumos de ${ci} sc milho/ha representa ${pctCusto}% da receita bruta — acima do benchmark de referência para milho no Centro-Oeste (57–62 sc/ha). Com milho valendo ~R$50/sc, cada saca acima do benchmark representa R$50/ha de custo adicional: o desvio de ${desvioSc} sc/ha equivale a R$${desvioReais}/ha por safra consumido sem necessidade.\n\nNa margem estreita da segunda safra — onde a margem bruta típica é de apenas 20–30 sc/ha — um desvio de custo de ${desvioSc} sc/ha representa ${((desvioSc / 25) * 100).toFixed(0)}% da margem disponível sendo consumida por custo de insumos acima do benchmark.`
+    recs.push("Solicitar cotação de insumos com 3 fornecedores diferentes (cooperativa, distribuidor regional e direto com fabricante) para identificar onde está o desvio de preço de compra")
+    recs.push("Mapear o custo de insumos do milho por categoria (fertilizante, semente, defensivo) e identificar qual linha concentra o maior desvio em relação ao benchmark de 57–62 sc/ha")
     recs.push("Negociar barter milho/insumos com cooperativa ou trading — trava o custo em sacas de milho e elimina o risco cambial sobre os fertilizantes importados")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -364,7 +366,7 @@ function milhoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   return {
     texto: `Custo de insumos de ${ci} sc milho/ha (${pctCusto}% da receita bruta). ${ci <= 62 ? "Alinhado ao benchmark para milho no Centro-Oeste (57–62 sc/ha)." : "Acima do benchmark — há espaço para otimização via revisão do protocolo de adubação."} ${trava ? "Trava de comercialização protege a margem." : "Implementar trava de comercialização é o próximo passo para proteger a margem do milho."}`,
     recomendacoes: fill3(recs, [
-      "Avaliar o residual da adubação da soja antes de definir o protocolo de fertilizante do milho",
+      "Calcular o custo de insumos por saca de milho produzida e comparar com o benchmark do setor para identificar o desvio de eficiência",
       "Monitorar a relação milho/soja ao longo do ano para identificar a janela ideal de comercialização",
       "Implantar custo por saca de milho separado do sistema soja para monitorar rentabilidade da segunda safra",
     ]),
@@ -412,7 +414,7 @@ function algodaoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } 
   // Abaixo do break-even
   const deficit = (114 - prodPluma).toFixed(0)
   const texto = `Produtividade de ${prodCaroco} @/ha de algodão em caroço (~${prodPluma.toFixed(0)} @pluma/ha) está ${deficit} arrobas de pluma por hectare abaixo do ponto de equilíbrio calculado pelo IMEA (114 @pluma/ha). Neste patamar, a operação de algodão está gerando prejuízo operacional — o custo de produção não é coberto pela receita independentemente do preço do algodão.\n\nO algodão abaixo do break-even é uma das situações de maior risco do agronegócio brasileiro: o investimento por hectare é o mais alto entre as culturas comerciais (R$13.000–15.000/ha de COE) e o resultado negativo corrói capital rapidamente. A revisão do modelo é urgente.`
-  recs.push("Diagnóstico agronômico urgente: identificar os principais limitantes de produtividade (pragas resistentes, falhas de stand, nutrição, qualidade de solo) e criar plano de correção para a próxima safra")
+  recs.push("Calcular o resultado financeiro líquido das últimas 2 safras de algodão — receita total menos custo completo incluindo capital de giro, custo de capital e depreciação — para dimensionar a extensão do prejuízo e a capacidade de reinvestimento")
   recs.push("Avaliar redução de área de algodão ou substituição parcial por soja — em produtividades abaixo de 300 @caroço/ha, a soja geralmente oferece melhor retorno por hectare")
   recs.push("Levantar o resultado financeiro real das últimas 2–3 safras de algodão incluindo custo de capital — sem esse diagnóstico, não é possível decidir se a continuidade da atividade é viável")
   return { texto, recomendacoes: fill3(recs, []) }
@@ -432,15 +434,16 @@ function algodaoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } 
   if (ci <= 55 && prodPluma >= 118) {
     const texto = `Custo de insumos de ${ci} @pluma/ha representa ${pctReceita}% da receita bruta — abaixo do benchmark de mercado para o algodão mato-grossense (65 @pluma/ha) e excelente para a margem do cultivo. O algodão é culturalmente associado a custos altíssimos de insumos; manter abaixo de 55 @/ha com produtividade acima de 118 @pluma demonstra gestão de insumos diferenciada.\n\nCom esta relação custo/receita, a margem bruta após insumos é de ~${(prodPluma - ci).toFixed(0)} @pluma/ha (${(100 - Number(pctReceita)).toFixed(0)}% da receita), suficiente para cobrir os demais custos com sobra para reinvestimento.`
     recs.push(trava ? "Manter política de hedge na B3/HedgePoint — com custo de insumos abaixo do benchmark, a proteção de preço garante que a eficiência operacional se converta em caixa" : "Implementar hedge de algodão na B3 ou HedgePoint para 30% da produção — com custo baixo, proteger o preço garante que a eficiência de insumos seja capturada como resultado")
-    recs.push("Documentar o protocolo de manejo que gerou este nível de eficiência de insumos — resistência a pressões de fornecedores e escalonamento de aplicação são práticas que devem ser formalizadas")
-    recs.push("Monitorar a qualidade de fibra (comprimento, resistência, amarelamento) — custo de insumos bem controlado com qualidade premium pode gerar prêmio de preço adicional")
+    recs.push("Documentar o custo de insumos por categoria e por safra — criar histórico de benchmark próprio que sirva como referência de compra e planejamento financeiro")
+    recs.push("Monitorar o prêmio de qualidade recebido por lote comercializado — operações com fibra premium recebem 5–10% acima do preço base, o que pode representar R$500–1.500/ha adicional de receita")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   if (ci >= 70) {
-    const texto = `Custo de insumos de ${ci} @pluma/ha representa ${pctReceita}% da receita bruta — significativamente acima do benchmark (65 @pluma/ha) e próximo do patamar onde a margem operacional é destruída. No algodão, o custo de defensivos e fertilizantes é o principal variável de controle; acima de 70 @/ha, a equação de resultado é frágil mesmo com produtividade de referência.\n\nA revisão do protocolo de insumos do algodão é mais complexa do que em grãos — a pressão de pragas (bicudo, mosca-branca, lagartas Bt-resistentes) frequentemente justifica o custo de defensivos. Mas a revisão ainda é possível: escalonamento de aplicação, rotação de princípios ativos e monitoramento intensivo tendem a reduzir o número de aplicações sem comprometer a proteção.`
-    recs.push("Contratar serviço de MIP (Manejo Integrado de Pragas) especializado em algodão — o potencial de redução de aplicações de defensivos com MIP é de 15–25% sem perda de proteção")
-    recs.push("Revisar protocolo de fertilização em parceria com laboratório de solo — no algodão, nutrição excessiva de N em certas fases impacta qualidade de fibra e aumenta custo sem ganho de produtividade")
+    const desvio = (ci - 65).toFixed(0)
+    const texto = `Custo de insumos de ${ci} @pluma/ha representa ${pctReceita}% da receita bruta — acima do benchmark (65 @pluma/ha) e próximo do patamar onde a margem operacional é destruída. O algodão exige o maior investimento por hectare entre as culturas comerciais brasileiras (R$13.000–15.000/ha de COE); com custo de insumos de ${ci} @/ha, o desvio de ${desvio} @/ha equivale a R$${(Number(desvio) * 300).toFixed(0)}/ha de margem perdida anualmente — capital que poderia remunerar dívida, reinvestimento ou distribuição de resultado.\n\nO impacto é ampliado pela escala: cada real por hectare economizado no insumo de algodão se multiplica por toda a área plantada, tornando a otimização de compra o alavancador de resultado mais direto da operação.`
+    recs.push("Mapear o custo de insumos por categoria (semente, fertilizante, defensivo, adjuvante) e comparar com fazendas de referência na microrregião — identificar em qual linha está o maior desvio para priorizar a negociação")
+    recs.push("Negociar contrato de fornecimento centralizado com cooperativa ou distribuidor direto — na escala do algodão, compras centralizadas por safra geram desconto de 8–15% sobre os principais itens")
     recs.push("Avaliar arranjo de barter com trading para insumos da próxima safra — trava o custo em arrobas de algodão e elimina o risco cambial sobre os fertilizantes importados")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -449,7 +452,7 @@ function algodaoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } 
     texto: `Custo de insumos de ${ci} @pluma/ha representa ${pctReceita}% da receita bruta. ${ci <= 65 ? "Alinhado ao benchmark para o algodão mato-grossense." : "Acima do benchmark — revisão do protocolo de insumos é recomendada."} ${trava ? "Hedge de preço protege a margem." : "Implementar hedge de preço é prioritário dado o alto investimento por hectare da cotonicultura."}`,
     recomendacoes: fill3(recs, [
       "Implantar trava de preço (hedge B3/HedgePoint) para ao menos 30% da produção esperada",
-      "Revisar protocolo de insumos com agrônomo especializado em cotonicultura",
+      "Mapear custo de insumos por categoria e comparar com benchmark da microrregião — identificar em qual linha está o maior desvio para priorizar negociação",
       "Acompanhar COE mensal durante a safra para identificar desvios antes que se tornem críticos",
     ]),
   }
@@ -478,10 +481,11 @@ function gadoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
     }
 
     if (gpd < 1.2) {
-      const texto = `GPD de ${gpd} kg/dia está abaixo do threshold de viabilidade econômica do confinamento (1,2–1,3 kg/dia mínimo). Neste patamar, a diária de confinamento (R$13–14/cab/dia) não é coberta pelo ganho de arroba produzido. Um animal que ganha 0,8–1,0 kg/dia com custo de R$13/dia está produzindo arroba a custo muito acima do preço de mercado.\n\nAs causas mais frequentes de GPD baixo são: sanidade animal comprometida, dieta mal formulada (energia insuficiente), qualidade de ingrediente abaixo do especificado, ou genética incompatível com confinamento intensivo.`
-      recs.push("Contratar nutricionista especializado em confinamento para revisão completa da dieta — GPD abaixo de 1,2 kg/dia quase sempre tem causa nutricional identificável e corrigível")
-      recs.push("Revisar o protocolo sanitário de entrada no confinamento — imunossupressão por falha de vacinação ou parasitismo é a segunda causa mais frequente de GPD baixo")
-      recs.push("Avaliar a genética dos lotes confinados — zebu puro tem GPD médio de 1,1–1,3 kg/dia; cruzamentos Angus-Nelore ou Simmental-Nelore alcançam 1,6–1,8 com a mesma dieta")
+      const custoArroba = gpd > 0 ? (13 / (gpd / 15)).toFixed(0) : "?"
+      const texto = `GPD de ${gpd} kg/dia está abaixo do threshold de viabilidade econômica do confinamento (1,2–1,3 kg/dia mínimo). Neste patamar, o custo por arroba produzida no confinamento é de aproximadamente R$${custoArroba}/@ — acima do preço de mercado do boi gordo. A operação está destruindo capital: cada animal confinado com GPD abaixo de 1,2 sai com resultado financeiro negativo.\n\nO impacto financeiro é direto: com custo de dieta de R$13/dia e GPD de ${gpd} kg/dia, a produção de arroba custa R$${custoArroba}/@, enquanto o boi gordo é negociado a R$280–300/@. A margem é negativa antes mesmo de computar a compra do boi magro.`
+      recs.push("Calcular o resultado financeiro por lote (receita de boi gordo menos compra de boi magro e custo de dieta) — o número define se a atividade está gerando margem positiva e qual o tamanho do prejuízo atual")
+      recs.push("Comparar o custo de dieta por @ produzida com benchmarks de confinamentos da mesma escala — o desvio identifica se o problema está no preço de compra dos ingredientes, no nível de perda ou no volume ofertado por animal")
+      recs.push("Avaliar a categoria e o peso de entrada dos animais confinados — boi de baixo peso de entrada com ciclo longo tem custo por arroba estruturalmente mais alto; otimizar a compra do magro é a alavanca de resultado mais rápida")
       return { texto, recomendacoes: fill3(recs, []) }
     }
 
@@ -498,7 +502,7 @@ function gadoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
       texto: `GPD de ${gpd} kg/dia com ciclo de confinamento de ${dias === "90_120" ? "90–120" : dias === "120_150" ? "120–150" : "menos de 90"} dias. ${gpd >= 1.5 ? "Desempenho técnico adequado para o sistema." : "Há espaço para melhoria de GPD com revisão de dieta e sanidade."}`,
       recomendacoes: fill3(recs, [
         "Registrar GPD por lote para acompanhamento da curva de crescimento e identificação de desvios",
-        "Revisar protocolo nutricional com nutricionista especializado em confinamento intensivo",
+        "Calcular o custo por arroba produzida no confinamento como indicador central de rentabilidade do lote",
         "Monitorar custo por arroba produzida semanalmente — indicador central de rentabilidade do confinamento",
       ]),
     }
@@ -529,17 +533,18 @@ function gadoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
   if (deg >= 50) {
     const texto = `O principal gargalo desta operação é a degradação de pastagem: ${deg}% da área com pastagem comprometida. Com pastos degradados, a lotação real é limitada pela capacidade de suporte baixa — não pela gestão. Mesmo com melhora na gestão comercial ou financeira, o resultado por hectare permanece baixo enquanto a base forrageira não for recuperada.\n\nPastagem degradada em 40–60% da área representa uma perda de capacidade de suporte de 40–60 UA, o equivalente a uma operação inteira não realizada por falta de manutenção do ativo mais básico da pecuária extensiva.`
-    recs.push("Elaborar plano de reforma de pastagem priorizado: mapear as áreas de maior potencial de recuperação (solo, logística, acesso a água) e iniciar reforma por estas — o retorno é de 2–3 anos")
+    recs.push("Elaborar plano de reforma de pastagem com cronograma e orçamento — priorizar as áreas de maior retorno financeiro por hectare e calcular o payback de cada reforma antes de comprometer capital")
     recs.push("Avaliar financiamento de recuperação de pastagem via programas específicos (ABC Agro, Pronamp) — custo de crédito para reforma de pastagem é substancialmente menor que para custeio")
-    recs.push("Implementar pastejo rotacionado nas áreas em boas condições enquanto a reforma das degradadas acontece — impede a degradação das áreas boas e aumenta a lotação imediatamente")
+    recs.push("Intensificar o uso das áreas em boa condição para compensar a capacidade de suporte perdida nas degradadas — cada UA/ha adicional nas áreas boas reduz o impacto financeiro da degradação até que a reforma seja concluída")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   if (lot <= 0.7 && dsf <= 35) {
-    const texto = `A combinação de baixa lotação (${lot} UA/ha) com desfrute abaixo de 40% indica uma operação muito abaixo do potencial produtivo da área. Neste patamar, a fazenda está utilizando menos de 50% da capacidade de suporte biológico das pastagens — o que significa que o patrimônio fundiário está gerando metade ou menos do resultado que poderia.\n\nBaixa lotação com baixo desfrute frequentemente indica: rebanho de baixa qualidade genética, manejo sanitário deficiente, ausência de pastejo rotacionado ou excesso de área não utilizada por falta de infraestrutura (água, cerca, curral).`
-    recs.push("Diagnóstico completo do sistema de produção: identificar os principais gargalos de produtividade (genética, sanidade, forragicultura, infraestrutura) e criar plano de intensificação faseado")
-    recs.push("Implantar pastejo rotacionado nas pastagens de melhor condição para elevar a lotação — expectativa de incremento de 0,3–0,5 UA/ha no primeiro ciclo sem reforma de pastagem")
-    recs.push("Revisar o programa reprodutivo — desfrute abaixo de 40% quase sempre tem componente de baixa taxa de prenhez ou mortalidade de terneiro elevada, que são os primeiros itens a corrigir")
+    const recHa = (lot * (dsf / 100) * 18 * 290).toFixed(0)
+    const texto = `A combinação de baixa lotação (${lot} UA/ha) com desfrute abaixo de 40% indica uma operação muito abaixo do potencial produtivo da área. Neste patamar, a fazenda está utilizando menos de 50% da capacidade produtiva disponível — o patrimônio fundiário está gerando metade ou menos do resultado possível.\n\nO impacto financeiro é mensurável: com ${lot} UA/ha e desfrute de ${dsf}%, a receita estimada é de ~R$${recHa}/ha/ano. Uma operação de referência (1,5 UA/ha e 55% de desfrute) gera ~R$${(1.5 * 0.55 * 18 * 290).toFixed(0)}/ha/ano — a diferença representa o custo de oportunidade anual da operação abaixo do potencial.`
+    recs.push("Calcular o resultado financeiro por hectare desta operação — receita de boi gordo menos todos os custos por área — e comparar com o valor de arrendamento de pastagem na microrregião para dimensionar o custo de oportunidade do modelo atual")
+    recs.push("Calcular o retorno financeiro de cada UA/ha adicional de lotação: com boi gordo a R$290/@ e 50% de desfrute, cada UA/ha a mais gera ~R$870/ha de receita incremental — use esse número para avaliar o payback de qualquer investimento de infraestrutura")
+    recs.push("Avaliar se o capital imobilizado em terra e rebanho está sendo remunerado adequadamente — operação com desfrute abaixo de 40% e lotação abaixo de 0,8 UA/ha raramente remunera o custo de oportunidade da terra")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -555,9 +560,9 @@ function gadoB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   return {
     texto: `Operação de ${s === "semi" ? "semi-confinamento" : "pecuária a pasto"} com lotação de ${lot} UA/ha e desfrute de ${dsf}%. ${dsf >= 55 ? "Desfrute acima da média nacional (40–50%)." : "Há potencial de intensificação para aumentar o desfrute."} ${deg <= 30 ? "Condição de pastagem adequada." : "Degradação de pastagem é o principal gargalo a endereçar."}`,
     recomendacoes: fill3(recs, [
-      "Implementar pastejo rotacionado para aumentar a lotação sem comprometer a condição das pastagens",
-      "Revisar programa reprodutivo — taxa de prenhez e mortalidade de terneiro são os principais drivers do desfrute",
-      "Monitorar custo de produção por arroba mensalmente como indicador central de rentabilidade",
+      "Calcular o resultado financeiro por hectare (receita de boi gordo menos custo total por área) e comparar com o benchmark regional de pecuária",
+      "Avaliar o custo de oportunidade da terra — comparar o resultado atual com o valor de arrendamento da mesma área para dimensionar se a atividade está remunerando o patrimônio",
+      "Monitorar custo de produção por arroba mensalmente como indicador central de rentabilidade da operação",
     ]),
   }
 }
@@ -588,9 +593,9 @@ function gadoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
     if (cn >= 8 || cd >= 140) {
       const margemRisco = (280 - cd - 80).toFixed(0)
-      const texto = `${cn >= 8 ? `Conversão alimentar de ${cn}:1 está acima do patamar de viabilidade econômica do confinamento (benchmark: 6.5–7.5:1)` : `Custo de dieta de R$${cd}/@ está em patamar crítico`}${cd >= 140 ? `. Com custo de dieta de R$${cd}/@ e boi gordo a R$280–290/@, a margem bruta sobre dieta é de apenas R$${margemRisco}–${(Number(margemRisco) + 20).toFixed(0)}/@ — insuficiente para cobrir o custo de compra do boi magro e os demais custos` : ""}. O confinamento neste patamar de eficiência está gerando arroba a custo de R$${(cd + 80).toFixed(0)}–${(cd + 100).toFixed(0)}/@ (incluindo manejo e sanidade), zona de margem negativa na maioria dos cenários.\n\nA revisão da dieta é urgente — muitas vezes a causa é simples: ingrediente de baixa qualidade, formulação desatualizada, ou desperdício no cocho.`
-      recs.push("Contratar nutricionista especializado em confinamento para revisão completa da dieta — CA acima de 8 e custo de dieta elevado quase sempre têm causa nutricional específica e corrigível")
-      recs.push("Auditar a qualidade dos ingredientes da dieta (matéria seca, energia, proteína) — variações de 10–15% na composição do milho ou da silagem podem aumentar a CA em 0,5–1,0 unidade")
+      const texto = `${cn >= 8 ? `Conversão alimentar de ${cn}:1 está acima do patamar de viabilidade econômica do confinamento (benchmark: 6.5–7.5:1)` : `Custo de dieta de R$${cd}/@ está em patamar crítico`}${cd >= 140 ? `. Com custo de dieta de R$${cd}/@ e boi gordo a R$280–290/@, a margem bruta sobre dieta é de apenas R$${margemRisco}–${(Number(margemRisco) + 20).toFixed(0)}/@ — insuficiente para cobrir o custo de compra do boi magro e os demais custos` : ""}. O confinamento neste patamar de eficiência está gerando arroba a custo de R$${(cd + 80).toFixed(0)}–${(cd + 100).toFixed(0)}/@ (incluindo manejo e overhead), zona de margem negativa na maioria dos cenários de preço de boi gordo.\n\nA viabilidade financeira do lote está comprometida: com custo total por @ entre R$${(cd + 80).toFixed(0)} e R$${(cd + 100).toFixed(0)}, e boi gordo negociado a R$280–300/@, a operação está destruindo capital a cada ciclo.`
+      recs.push("Calcular o resultado financeiro por lote com custo real de dieta, compra do boi magro e overhead — o número por lote define se a atividade está gerando margem positiva ou destruindo capital, e qual o tamanho do desvio")
+      recs.push("Comparar o custo de dieta por @ produzida com benchmarks de confinamentos da mesma escala — identificar se o desvio está no preço de compra dos ingredientes, na estrutura de armazenagem ou no nível de perda operacional")
       recs.push("Calcular o resultado por lote com custo real (compra do boi magro + dieta + manejo + overhead) e compará-lo com o preço de boi gordo projetado antes de cada entrada")
       return { texto, recomendacoes: fill3(recs, []) }
     }
@@ -618,9 +623,11 @@ function gadoB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   }
 
   if (ci >= 2) {
-    const texto = `Custo de suplementação e insumos veterinários de ${ci} @/UA/ano está acima do benchmark para pecuária extensiva (1–1,5 @/UA/ano). No ciclo completo, este custo adicional de 0,5–1 @/UA/ano representa R$50–100/@ a mais no custo de produção — impacto significativo na margem.\n\nAs causas mais frequentes de custo de insumos pecuários elevado são: superdosagem de suplemento mineral, protocolo sanitário duplicado (vacinas desnecessárias), ou compra de insumos no varejo sem escala. Uma revisão com zootecnista e médico veterinário tende a identificar 20–30% de redução sem impacto no desempenho.`
-    recs.push("Revisar o protocolo de suplementação mineral com zootecnista — dose, fontes e período de fornecimento são os principais itens de ajuste de custo")
-    recs.push("Auditar o programa sanitário com médico veterinário — identificar vacinas, produtos e protocolos que podem ser otimizados sem comprometer a imunidade do rebanho")
+    const desvioUA = (ci - 1.5).toFixed(1)
+    const desvioReaisPeca = (Number(desvioUA) * 290).toFixed(0)
+    const texto = `Custo de suplementação e insumos veterinários de ${ci} @/UA/ano está acima do benchmark para pecuária extensiva (1–1,5 @/UA/ano). O impacto financeiro é direto: com o desvio de ${desvioUA} @/UA/ano e boi gordo a R$290/@, cada UA do rebanho custa R$${desvioReaisPeca} a mais por ano que o benchmark. Em um rebanho de 500 UA, o desvio acumulado é de R$${(Number(desvioReaisPeca) * 500).toFixed(0)}/ano de margem que escapa pelo custo de manutenção do animal acima do necessário.\n\nO desvio de custo de insumos pecuários raramente é estrutural — quase sempre está concentrado em uma ou duas linhas de despesa que fogem do controle pela falta de benchmarking formal.`
+    recs.push("Levantar o custo de insumos pecuários por categoria (suplementação mineral, medicamentos, outros) e comparar com o benchmark por UA para identificar qual linha concentra o maior desvio")
+    recs.push("Implantar controle de compra centralizado de insumos veterinários — pecuária extensiva tipicamente ganha 15–25% no custo de suplementação quando a compra sai do varejo e passa para cooperativa ou atacado")
     recs.push("Negociar compra de insumos em escala (cooperativa, associação de produtores) para reduzir o custo unitário de suplementos e medicamentos")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -660,11 +667,12 @@ function canaB1(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
   }
 
   if (tch < 70) {
-    const deficit = (75 - tch).toFixed(0)
-    const texto = `Produtividade de ${tch} TCH está ${deficit} toneladas abaixo do benchmark de mercado (75–77 t/ha) e próxima ou abaixo do ponto de equilíbrio operacional (estimado em 74–81 t/ha dependendo do custo do ATR). Neste patamar, a operação de cana não está gerando resultado positivo em termos de custo completo — apenas cobrindo parcialmente o COE.\n\nAs causas mais comuns de TCH baixo são: soqueiras velhas (acima do 4º–5º corte), colheita em época inadequada, deficiência nutricional específica (K, S) ou variedade inadequada para o tipo de solo. Um diagnóstico técnico por variedade e ciclo de corte é o ponto de partida.`
-    recs.push("Mapear o canavial por variedade, ciclo de corte e TCH histórico para identificar o percentual de área abaixo do ponto de equilíbrio — reforma imediata dessas áreas é prioritária")
-    recs.push("Avaliar troca de variedade nas áreas de menor TCH por variedades mais produtivas para as condições específicas de solo e clima da propriedade")
-    recs.push("Revisar o calendário de corte — colheita antecipada ou atrasada em relação ao pico de maturação pode reduzir o ATR e efetivamente reduzir o TCH equivalente em receita")
+    const deficit = 75 - tch
+    const perdaReceita = (deficit * 75 * 1.40 * 1.16).toFixed(0)
+    const texto = `Produtividade de ${tch} TCH está ${deficit} toneladas abaixo do benchmark de mercado (75–77 t/ha) e próxima ou abaixo do ponto de equilíbrio operacional (estimado em 74–81 t/ha dependendo do custo do ATR). Neste patamar, a operação de cana não está gerando resultado positivo em termos de custo completo.\n\nO impacto financeiro de cada tonelada abaixo do benchmark é imediato: com ATR de 140 kg/t e preço de R$1,16/kg, cada tonelada/ha a menos equivale a R$${(75 * 1.16).toFixed(0)}/ha de receita não realizada. O desvio de ${deficit} TCH representa uma perda de receita estimada de R$${perdaReceita}/ha/ano — sobre uma estrutura de custo que já não varia proporcionalmente.`
+    recs.push("Mapear o canavial por ciclo de corte e TCH histórico para identificar o percentual de área abaixo do ponto de equilíbrio — o mapeamento define quanto da área precisa de reforma urgente e o capital necessário")
+    recs.push("Calcular o ponto de equilíbrio específico da operação (TCH mínimo para cobrir COE ao preço atual do ATR) — e identificar quantos hectares estão gerando resultado negativo hoje")
+    recs.push("Avaliar a posição financeira da operação antes de comprometer capital com nova safra — operação com TCH abaixo do break-even acumula deficit a cada ciclo; o diagnóstico financeiro precede qualquer decisão de expansão")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -692,17 +700,19 @@ function canaB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
 
   if (ci <= 16 && tch >= 80) {
     const texto = `Custo de insumos de ${ci} TCH/ha representa ${pctReceita}% da receita bruta — no piso de eficiência para o setor canavieiro e expressivamente abaixo do benchmark de referência (21 TCH/ha). Com ${tch} TCH de produção e custo de insumos controlado, a margem operacional desta operação está bem acima da média do setor.\n\nNa cana, onde a margem é estruturalmente estreita, reduzir o custo de insumos de 21 para 16 TCH/ha equivale a um ganho de 5 TCH de margem adicional — o mesmo efeito de aumentar a produtividade em 5 toneladas por hectare, mas com muito menos risco.`
-    recs.push("Documentar o protocolo de nutrição que gerou este custo de insumos — adubação de cobertura escalonada e uso de fontes alternativas (vinhaça, torta de filtro) são práticas a formalizar")
+    recs.push("Documentar o custo de insumos por categoria (fertilizante, herbicida, defensivo) e por safra — criar histórico próprio de benchmark que sirva de referência para planejamento e negociação de compra")
     recs.push(trava ? "Manter contrato de fornecimento negociado — com custo baixo, garantir o preço do ATR é o que falta para consolidar a rentabilidade" : "Buscar contrato de fornecimento plurianual com a usina com preço de ATR negociado — com custo de produção baixo, a posição de negociação é favorável")
     recs.push("Monitorar a relação custo/TCH anualmente para garantir que a eficiência de insumos não se deteriore com a entrada de novas soqueiras e maior necessidade de adubação de manutenção")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
   if (ci >= 26) {
-    const texto = `Custo de insumos de ${ci} TCH/ha representa ${pctReceita}% da receita bruta — acima do benchmark de referência (21 TCH/ha) e em zona de compressão severa de margem. Com custo de produção total da cana já no limite (R$167/t de referência), insumos acima de 26 TCH equivalente empurram o resultado para zona de prejuízo.\n\nNa cana, as principais alavancas de redução de custo de insumos são: aproveitamento da vinhaça e torta de filtro da usina (quando disponível), escalonamento da adubação de acordo com o ciclo de corte da soqueira e revisão das doses de herbicida. Uma revisão com especialista pode encontrar 20–30% de redução.`
-    recs.push("Solicitar mapa de distribuição de vinhaça e torta de filtro à usina — quando disponíveis, podem substituir 40–60% da adubação mineral de manutenção, reduzindo custo em 5–8 TCH/ha")
-    recs.push("Revisar o protocolo de adubação por ciclo de corte — soqueiras de 3º+ corte em reforma iminente não devem receber adubação plena; ajustar a dose reduz custo sem afetar o resultado do último corte")
-    recs.push("Auditar o custo de defensivos (herbicidas, inseticidas, fungicidas) — o manejo de daninhas é o maior custo variável e pode ser otimizado com monitoramento e aplicação pontual")
+    const desvioTCH = ci - 21
+    const desvioReaisCana = (desvioTCH * 75 * 1.16).toFixed(0)
+    const texto = `Custo de insumos de ${ci} TCH/ha representa ${pctReceita}% da receita bruta — acima do benchmark de referência (21 TCH/ha) e em zona de compressão severa de margem. O desvio de ${desvioTCH} TCH/ha equivale a R$${desvioReaisCana}/ha de custo adicional que não existe nas operações de referência — sobre uma estrutura de custo total de R$13.000–15.000/ha, este desvio representa ${((desvioTCH / tch) * 100).toFixed(1)}% da receita sendo consumida em excesso de insumos.\n\nO impacto é duplo: custo de insumos alto pressiona a margem já estreita da cana e, em anos de ATR baixo ou TCH abaixo do orçado, pode converter o resultado de positivo para negativo sem nenhuma saída de caixa extraordinária.`
+    recs.push("Negociar compra centralizada de insumos com cooperativa ou diretamente com fabricante — o volume por safra na cana justifica contratos diretos com desconto de 8–15% sobre os principais fertilizantes")
+    recs.push("Calcular o custo de insumos por TCH produzida e comparar com o benchmark da usina ou da região — identificar em qual soqueira ou área o custo/TCH está mais alto como ponto de partida para a otimização")
+    recs.push("Mapear o custo de insumos por categoria (fertilizante, herbicida, defensivo, corretivo) para identificar qual linha representa o maior desvio — base para priorizar a negociação e o controle de compra")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -710,7 +720,7 @@ function canaB2(f: FormSnapshot): { texto: string; recomendacoes: string[] } {
     texto: `Custo de insumos de ${ci} TCH/ha representa ${pctReceita}% da receita bruta. ${ci <= 21 ? "Alinhado ao benchmark do setor canavieiro." : "Acima do benchmark — oportunidade de otimização em adubação e herbicidas."} ${trava ? "Contrato negociado com a usina garante previsibilidade de receita." : "Buscar contrato plurianual com preço de ATR acordado aumenta a previsibilidade de resultado."}`,
     recomendacoes: fill3(recs, [
       "Acompanhar o custo de insumos por hectare separado do custo de colheita e transporte para identificar onde está o maior potencial de otimização",
-      "Avaliar aproveitamento de vinhaça e torta de filtro da usina como substituto de adubação mineral",
+      "Benchmarcar o custo de insumos por ha com outras unidades fornecedoras da usina ou com dados do Conab para a região — identificar se o desvio é de preço de compra ou de volume",
       "Negociar contrato de fornecimento com preço de ATR acordado para ao menos 50% da produção",
     ]),
   }
