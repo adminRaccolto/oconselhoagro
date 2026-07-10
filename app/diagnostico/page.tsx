@@ -170,7 +170,9 @@ export default function DiagnosticoLandingPage() {
         <section className="px-5 pb-12 max-w-2xl mx-auto w-full">
           <div className="mb-7 text-center">
             <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que você recebe</p>
-            <p className="text-white/40 text-sm">Ao término do diagnóstico</p>
+            <p className="text-white/40 text-sm leading-relaxed max-w-sm mx-auto" style={{ textWrap: "balance" }}>
+              Você receberá uma avaliação da maturidade da gestão da sua fazenda nas áreas de operação, finanças, gestão e estratégia, com um direcionamento inicial para evolução.
+            </p>
           </div>
 
           <div className="flex flex-col gap-3">
@@ -209,6 +211,9 @@ export default function DiagnosticoLandingPage() {
           </Link>
           <p className="text-white/20 text-xs text-center">
             Um produto Raccolto · oconselhoagro.com.br
+          </p>
+          <p className="text-white/30 text-xs text-center leading-relaxed">
+            Desenvolvido pela Raccolto com base na metodologia utilizada no Conselho Agro.
           </p>
         </section>
 
