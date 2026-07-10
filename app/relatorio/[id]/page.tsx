@@ -663,7 +663,7 @@ export default async function RelatorioPage({
               <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
               <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.</p>
             </div>
-            <Link href={`/checkout/${id}`} style={{
+            <Link href={`/apresentacao/${id}`} style={{
               display: "inline-flex", alignItems: "center", gap: 8,
               padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
               fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", textDecoration: "none", flexShrink: 0,
@@ -740,7 +740,7 @@ export default async function RelatorioPage({
           <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
             Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional.
           </p>
-          <Link href={`/checkout/${id}`} style={{
+          <Link href={`/apresentacao/${id}`} style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
             fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
