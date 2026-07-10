@@ -548,7 +548,7 @@ function LeftPanel() {
           {/* Bullets */}
           <div className="flex flex-col gap-3.5">
             {[
-              { texto: "12 encontros mensais com especialistas do agronegócio", destaque: false },
+              { texto: "Encontros mensais por 12 meses com especialistas do agronegócio", destaque: false },
               { texto: "Acesso à rede mais qualificada de produtores do Brasil", destaque: true },
               { texto: "Suporte em Fiscal, Finanças, Governança e Comercial", destaque: false },
             ].map(item => (
