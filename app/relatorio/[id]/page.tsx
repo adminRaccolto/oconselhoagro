@@ -592,7 +592,7 @@ export default async function RelatorioPage({
           <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={130} height={28} style={{ height: 28, width: "auto" }} />
         </Link>
         <div style={{ marginLeft: "auto" }}>
-          <PrintButton />
+          <PrintButton id={id} />
         </div>
       </div>
 

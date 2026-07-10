@@ -26,8 +26,8 @@ const blocos = [
 const entregas = [
   {
     numero: "12",
-    unidade: "encontros mensais",
-    descricao: "Em ambiente digital, divididos nos 4 blocos estratégicos que impactam diretamente a vida do Empresário Rural.",
+    unidade: "encontros",
+    descricao: "Um por mês, em ambiente digital, divididos nos 4 blocos estratégicos que impactam diretamente a vida do Empresário Rural.",
     destaque: true,
   },
   {
@@ -131,25 +131,45 @@ function ApresentacaoContent({ id }: { id: string }) {
         </div>
       </section>
 
-      {/* ── O que é ──────────────────────────────────────────────────────── */}
-      <section className="py-16 px-5" style={{ background: "rgba(255,255,255,0.025)", borderTop: "1px solid rgba(201,162,39,0.1)", borderBottom: "1px solid rgba(201,162,39,0.1)" }}>
-        <div className="max-w-3xl mx-auto text-center flex flex-col gap-6">
-          <p className="text-[10px] font-bold tracking-[0.25em] uppercase text-gold/70">O que é</p>
-          <h2 className="font-heading font-black text-2xl sm:text-3xl text-white leading-snug" style={{ textWrap: "balance" }}>
-            O Conselho Agro criou um novo modo de gestão e parceria que consolida definitivamente o Agricultor como{" "}
-            <span className="text-gold">Empresário Rural</span>
-          </h2>
-          <p className="text-white/55 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
-            Um ambiente onde as diversas cadeias que o Agro atua, sustenta e necessita estão em integração,
-            cooperação e clareza multidisciplinar — para a direção do crescimento do produtor.
-          </p>
+      {/* ── O que muda ───────────────────────────────────────────────────── */}
+      <section className="py-20 px-5" style={{ background: "rgba(255,255,255,0.025)", borderTop: "1px solid rgba(201,162,39,0.1)", borderBottom: "1px solid rgba(201,162,39,0.1)" }}>
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
+            <p className="text-[10px] font-bold tracking-[0.25em] uppercase text-gold/70 mb-3">Transformação</p>
+            <h2 className="font-heading font-black text-3xl sm:text-4xl text-white">O QUE MUDA</h2>
+          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
-            {["Financeiro", "Jurídico", "Gestão", "Comunidade", "Conselho", "Capital", "Contabilidade", "Especialistas"].map(area => (
-              <span key={area} className="text-xs font-heading font-bold text-gold/60 tracking-wide uppercase flex items-center gap-1.5">
-                <span className="w-1 h-1 rounded-full bg-gold/40" />
-                {area}
-              </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { antes: "Produtor resolve tudo sozinho.", depois: "Você passa a contar com um conselho estratégico." },
+              { antes: "Cada especialista fala uma língua.", depois: "Todos trabalham alinhados." },
+              { antes: "Problemas aparecem quando já são grandes.", depois: "As decisões passam a ser preventivas." },
+              { antes: "Gestão feita na memória e no caderno.", depois: "Controle financeiro profissional, em tempo real." },
+              { antes: "Vende quando precisa, ao preço que aparece.", depois: "Estratégia de venda com hedge, timing e proteção de receita." },
+              { antes: "Patrimônio rural desprotegido e mal estruturado.", depois: "Estrutura jurídica e tributária que protege o que você construiu." },
+              { antes: "Filho entra na fazenda sem preparo nem protocolo.", depois: "Próxima geração capacitada para liderar e crescer." },
+              { antes: "Foco no dia a dia — sem ver o futuro do negócio.", depois: "Visão estratégica de 3 a 5 anos, com metas e plano." },
+            ].map((item) => (
+              <div key={item.antes}
+                className="rounded-2xl overflow-hidden flex flex-col"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                {/* Antes */}
+                <div className="px-5 py-5 flex flex-col gap-2">
+                  <p className="text-[9px] font-heading font-bold tracking-[0.2em] uppercase text-white/35">Antes</p>
+                  <p className="text-white/70 text-sm leading-snug">{item.antes}</p>
+                </div>
+                {/* Divider com seta */}
+                <div className="flex flex-col items-center" style={{ borderTop: "1px solid rgba(201,162,39,0.2)", borderBottom: "1px solid rgba(201,162,39,0.2)", padding: "10px 0", background: "rgba(201,162,39,0.04)" }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
+                  </svg>
+                </div>
+                {/* Depois */}
+                <div className="px-5 py-5 flex flex-col gap-2 flex-1">
+                  <p className="text-[9px] font-heading font-bold tracking-[0.2em] uppercase text-gold/70">Depois</p>
+                  <p className="text-white font-heading font-bold text-sm leading-snug">{item.depois}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
