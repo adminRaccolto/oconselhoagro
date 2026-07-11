@@ -28,7 +28,7 @@ export function Header() {
           <Link href="/" aria-label="O Conselho Agro — Início" className="shrink-0">
             <Logo
               variant="white"
-              className="w-52 h-12 lg:w-64 lg:h-14"
+              className="w-28 h-7 lg:w-32 lg:h-8"
               priority
             />
           </Link>
