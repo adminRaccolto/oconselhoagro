@@ -55,7 +55,7 @@ export function Header() {
             href="/diagnostico"
             className="hidden lg:inline-flex items-center px-5 py-2 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase hover:bg-gold-light transition-colors"
           >
-            Quero Fazer Parte do Conselho Agro
+            Diagnóstico Gratuito
           </Link>
 
           {/* Mobile menu button */}
@@ -88,7 +88,7 @@ export function Header() {
               onClick={() => setOpen(false)}
               className="mt-3 text-center px-5 py-3 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase"
             >
-              Quero Fazer Parte do Conselho Agro
+              Diagnóstico Gratuito
             </Link>
           </nav>
         </div>

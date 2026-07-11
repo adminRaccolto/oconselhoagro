@@ -122,7 +122,7 @@ export default function HomePage() {
               href="/diagnostico"
               className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase hover:bg-gold-light transition-colors shadow-lg shadow-black/30"
             >
-              Solicitar Minha Vaga <ArrowRight className="h-4 w-4" />
+              Fazer meu diagnóstico gratuito <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="#selecao"
@@ -133,7 +133,7 @@ export default function HomePage() {
           </div>
 
           <p className="text-white/35 text-xs font-heading tracking-wide mt-1">
-            As vagas são avaliadas individualmente. Não aceitamos todo mundo.
+            Gratuito · 3 minutos · Relatório personalizado no seu e-mail
           </p>
         </div>
 
@@ -471,7 +471,7 @@ export default function HomePage() {
                 href="/diagnostico"
                 className="inline-flex items-center gap-2 text-sm font-heading font-bold text-navy uppercase tracking-wide hover:text-gold transition-colors"
               >
-                Solicitar uma vaga <ArrowRight className="h-4 w-4" />
+                Fazer meu diagnóstico gratuito <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -531,20 +531,20 @@ export default function HomePage() {
         <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center gap-6">
           <Logo variant="white" className="w-48 h-20 sm:w-64 sm:h-28 mb-2" />
           <h2 className="font-heading font-black text-3xl sm:text-4xl text-white uppercase tracking-wide leading-tight">
-            As vagas são <span className="text-gold">limitadas.</span>
+            O primeiro passo é <span className="text-gold">gratuito.</span>
           </h2>
           <p className="text-white/70 text-base leading-relaxed max-w-md">
-            Se você chegou até aqui, provavelmente já sabe que o Conselho Agro
-            é o que faltava. Não deixe a vaga passar.
+            Em 3 minutos você descobre onde está sua fazenda — e se o Conselho Agro
+            é o próximo passo certo para você.
           </p>
           <Link
             href="/diagnostico"
             className="inline-flex items-center gap-2 px-10 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-gold-light transition-colors shadow-lg shadow-black/30"
           >
-            Solicitar Minha Vaga <ArrowRight className="h-4 w-4" />
+            Fazer meu diagnóstico gratuito <ArrowRight className="h-4 w-4" />
           </Link>
           <p className="text-white/35 text-xs font-heading tracking-wide">
-            Vagas avaliadas individualmente · Turma 2025
+            100% gratuito · Relatório personalizado · Sem compromisso
           </p>
         </div>
       </section>

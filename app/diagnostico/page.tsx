@@ -144,10 +144,10 @@ export default function DiagnosticoLandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
 
             {/* O que será avaliado */}
-            <div>
+            <div className="flex flex-col">
               <div className="mb-7 text-center">
                 <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que será avaliado</p>
-                <p className="text-white/40 text-sm">Quatro dimensões estratégicas da sua fazenda</p>
+                <p className="text-white/40 text-sm lg:min-h-[2.8em] flex items-center justify-center">Quatro dimensões estratégicas da sua fazenda</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {dimensoes.map((d) => (
@@ -170,12 +170,10 @@ export default function DiagnosticoLandingPage() {
             </div>
 
             {/* O que você recebe */}
-            <div>
+            <div className="flex flex-col">
               <div className="mb-7 text-center">
                 <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que você recebe</p>
-                <p className="text-white/40 text-sm leading-relaxed max-w-sm mx-auto" style={{ textWrap: "balance" }}>
-                  Você receberá uma avaliação da maturidade da gestão da sua fazenda nas áreas de operação, finanças, gestão e estratégia, com um direcionamento inicial para evolução.
-                </p>
+                <p className="text-white/40 text-sm lg:min-h-[2.8em] flex items-center justify-center">Pontuação, análise e recomendações personalizadas — direto no seu e-mail.</p>
               </div>
               <div className="flex flex-col gap-3">
                 {recebe.map((r, i) => (
