@@ -4,7 +4,8 @@ import Link from "next/link"
 import { decodeRelatorio } from "@/lib/diagnostico-codec"
 import {
   computeScores,
-  analisarB1, analisarB2, analisarB3, analisarB4,
+  analisarB1, analisarB2, analisarB3, analisarB4, analisarB5,
+  PROF_LABELS,
   type FormSnapshot,
 } from "@/lib/diagnostico-score"
 import { PrintButton } from "./PrintButton"
@@ -548,6 +549,130 @@ function BlocoCard({
   )
 }
 
+// ── Ecossistema Card (B5) ─────────────────────────────────────────────────────
+function EcossistemaCard({
+  form, score, texto, recomendacoes,
+}: {
+  form: FormSnapshot
+  score: number
+  texto: string
+  recomendacoes: string[]
+}) {
+  const profs  = form.profissionais ?? []
+  const sat    = form.satisfacaoProfissionais ?? {}
+  const b5Pct  = Math.round(score / 25 * 100)
+  const col    = scoreColor(b5Pct)
+  const lbl    = scoreLabelShort(b5Pct)
+
+  return (
+    <div style={{ borderRadius: 16, overflow: "hidden", border: "1px solid rgba(13,39,68,0.08)", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>
+      {/* Header */}
+      <div style={{ background: "#0d2744", padding: "18px 24px", display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.2em", textTransform: "uppercase", color: "rgba(255,255,255,0.35)", marginBottom: 4, fontFamily: "Arial, sans-serif" }}>
+            Bloco 5
+          </p>
+          <h3 style={{ color: "white", fontWeight: 900, fontSize: 18, fontFamily: "Arial, sans-serif", margin: 0 }}>
+            Ecossistema de Assessoria
+          </h3>
+        </div>
+        <div style={{ textAlign: "center", flexShrink: 0 }}>
+          <p style={{ fontSize: 30, fontWeight: 900, color: col, fontFamily: "Arial, sans-serif", lineHeight: 1, marginBottom: 2 }}>{score}</p>
+          <p style={{ fontSize: 9, color: "rgba(255,255,255,0.35)", fontFamily: "Arial, sans-serif", letterSpacing: "0.1em" }}>de 25 · {lbl}</p>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div style={{ background: "rgba(13,39,68,0.04)", padding: "16px 24px", display: "flex", gap: 24, flexWrap: "wrap", borderBottom: "1px solid rgba(13,39,68,0.06)" }}>
+        <div>
+          <p style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 3, fontFamily: "Arial, sans-serif" }}>Profissionais</p>
+          <p style={{ fontSize: 22, fontWeight: 900, color: profs.length >= 4 ? "#15803d" : profs.length >= 2 ? "#d97706" : "#dc2626", fontFamily: "Arial, sans-serif", lineHeight: 1.1, marginBottom: 3 }}>{profs.length}</p>
+          <p style={{ fontSize: 11, color: "rgba(13,39,68,0.48)" }}>de 7 possíveis</p>
+        </div>
+        {profs.length > 0 && (
+          <div>
+            <p style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 3, fontFamily: "Arial, sans-serif" }}>Satisfação média</p>
+            <p style={{ fontSize: 22, fontWeight: 900, fontFamily: "Arial, sans-serif", lineHeight: 1.1, marginBottom: 3,
+              color: (profs.reduce((sum, p) => sum + (sat[p] ?? 5), 0) / profs.length) >= 7 ? "#15803d" : (profs.reduce((sum, p) => sum + (sat[p] ?? 5), 0) / profs.length) >= 5 ? "#d97706" : "#dc2626"
+            }}>
+              {(profs.reduce((sum, p) => sum + (sat[p] ?? 5), 0) / profs.length).toFixed(1)}
+            </p>
+            <p style={{ fontSize: 11, color: "rgba(13,39,68,0.48)" }}>de 10</p>
+          </div>
+        )}
+        <div>
+          <p style={{ fontSize: 9, fontWeight: 900, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 3, fontFamily: "Arial, sans-serif" }}>Já alinharam</p>
+          <p style={{ fontSize: 22, fontWeight: 900, fontFamily: "Arial, sans-serif", lineHeight: 1.1, marginBottom: 3,
+            color: form.profissionaisAlinhados ? "#15803d" : form.profissionaisAlinhados === false ? "#dc2626" : "#aaa"
+          }}>
+            {form.profissionaisAlinhados == null ? "—" : form.profissionaisAlinhados ? "Sim" : "Não"}
+          </p>
+          <p style={{ fontSize: 11, color: "rgba(13,39,68,0.48)" }}>juntos</p>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div style={{ background: "white", display: "flex", flexWrap: "wrap", gap: 0 }}>
+        {/* Left — professional map */}
+        <div style={{ flex: "0 0 260px", minWidth: 0, padding: "20px 20px 20px 24px", borderRight: "1px solid rgba(13,39,68,0.06)" }}>
+          <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
+            Profissionais contratados
+          </p>
+          {profs.length === 0 ? (
+            <p style={{ fontSize: 13, color: "rgba(13,39,68,0.4)", lineHeight: 1.6, fontStyle: "italic" }}>Nenhum profissional informado.</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {profs.map(id => {
+                const s = sat[id] ?? 5
+                const barColor = s >= 7 ? "#15803d" : s >= 5 ? "#d97706" : "#dc2626"
+                return (
+                  <div key={id}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                      <span style={{ fontSize: 11, color: "rgba(13,39,68,0.7)" }}>{PROF_LABELS[id]}</span>
+                      <span style={{ fontSize: 11, fontWeight: 900, color: barColor, fontFamily: "Arial, sans-serif" }}>{s}/10</span>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 3, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${s * 10}%`, background: barColor, borderRadius: 3 }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right — analysis + recs */}
+        <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
+          <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+          <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+            {texto.replace(/\\n/g, "\n")}
+          </p>
+          <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
+            <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
+              Recomendações prioritárias
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {recomendacoes.map((rec, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <div style={{
+                    width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 9, fontWeight: 900,
+                    background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
+                  }}>
+                    {i + 1}
+                  </div>
+                  <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default async function RelatorioPage({
   params,
@@ -566,6 +691,7 @@ export default async function RelatorioPage({
   const b2ana = analisarB2(form as FormSnapshot, scores.b2)
   const b3ana = analisarB3(form as FormSnapshot, scores.b3)
   const b4ana = analisarB4(form as FormSnapshot, scores.b4)
+  const b5ana = analisarB5(form as FormSnapshot, scores)
 
   const k1 = b1Kpis(form as FormSnapshot, scores.b1)
   const k2 = b2Kpis(form as FormSnapshot, scores.b2)
@@ -611,7 +737,7 @@ export default async function RelatorioPage({
                 O Conselho Agro &nbsp;·&nbsp; Diagnóstico Gerencial
               </p>
               <h1 style={{ color: "white", fontWeight: 900, fontSize: 24, lineHeight: 1.3, fontFamily: "Arial, sans-serif", marginBottom: 6 }}>
-                {nomeDisplay}, este é o diagnóstico da sua propriedade
+                {nomeDisplay}, este é o diagnóstico da sua fazenda
               </h1>
               <p style={{ color: "rgba(255,255,255,0.38)", fontSize: 13, marginBottom: 20 }}>
                 {atividadeLabel}{sistemaLabel ? ` · ${sistemaLabel}` : ""} · {dataCapt}
@@ -725,6 +851,12 @@ export default async function RelatorioPage({
             score={scores.b4} texto={b4ana.texto} recomendacoes={b4ana.recomendacoes}
             kpis={k4}
             chart={<B4Chart form={form as FormSnapshot} />}
+          />
+          <EcossistemaCard
+            form={form as FormSnapshot}
+            score={scores.b5}
+            texto={b5ana.texto}
+            recomendacoes={b5ana.recomendacoes}
           />
         </div>
 

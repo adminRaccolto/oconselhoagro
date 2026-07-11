@@ -31,6 +31,10 @@ const MAP: Array<[keyof FormSnapshot, string]> = [
   ["clarezaCustos",         "clar"],
   ["baseDecisoes",          "base"],
   ["reuniaoFechamento",     "reun"],
+  ["profissionais",           "profs"],
+  ["satisfacaoProfissionais", "sat"],
+  ["profissionaisAlinhados",  "palin"],
+  ["sentimentoAlinhamento",   "sent"],
 ]
 
 export function encodeRelatorio(form: FormSnapshot): string {

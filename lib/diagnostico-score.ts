@@ -28,12 +28,27 @@ export interface FormSnapshot {
   clarezaCustos: boolean | null
   baseDecisoes: string
   reuniaoFechamento: boolean | null
+  // B5 — Ecossistema de Assessoria
+  profissionais: string[]
+  satisfacaoProfissionais: Record<string, number>
+  profissionaisAlinhados: boolean | null
+  sentimentoAlinhamento: string
 }
 
 export interface Scores {
-  b1: number; b2: number; b3: number; b4: number
+  b1: number; b2: number; b3: number; b4: number; b5: number
   total: number
   nivel: "BOM" | "MÉDIO" | "ATENÇÃO"
+}
+
+export const PROF_LABELS: Record<string, string> = {
+  agronomo:           "Consultor Agronômico",
+  juridico:           "Assessoria Jurídica",
+  contabil:           "Assessoria Contábil",
+  gestor_financeiro:  "Gestor Financeiro e Estratégico",
+  mercado_fisico:     "Especialista de Mercado Físico",
+  mercado_financeiro: "Assessoria de Mercado Financeiro",
+  compras:            "Gestores de Compras",
 }
 
 export function computeScores(f: FormSnapshot): Scores {
@@ -90,9 +105,29 @@ export function computeScores(f: FormSnapshot): Scores {
   if (f.reuniaoFechamento) b4 += 2
   b4 = Math.min(25, b4)
 
+  // B5 — Ecossistema de Assessoria
+  let b5 = 0
+  const profs5 = f.profissionais ?? []
+  const sat5   = f.satisfacaoProfissionais ?? {}
+  const nProfs = profs5.length
+  // Cobertura de profissionais (0-12)
+  b5 += nProfs === 0 ? 0 : nProfs <= 2 ? 3 : nProfs <= 4 ? 6 : nProfs <= 6 ? 9 : 12
+  // Satisfação média (0-8)
+  if (nProfs > 0) {
+    const sats = profs5.map(p => sat5[p] ?? 5)
+    const avg  = sats.reduce((a, v) => a + v, 0) / sats.length
+    b5 += Math.round((avg / 10) * 8)
+  }
+  // Alinhamento entre profissionais (0-3)
+  if (f.profissionaisAlinhados) b5 += 3
+  // Sentimento sobre alinhamento (0-2)
+  if (f.sentimentoAlinhamento === "me_sentiria_mais_seguro")   b5 += 2
+  else if (f.sentimentoAlinhamento === "olharia_com_desconfianca") b5 += 1
+  b5 = Math.min(25, b5)
+
   const total = b1 + b2 + b3 + b4
   const nivel: Scores["nivel"] = total >= 75 ? "BOM" : total >= 50 ? "MÉDIO" : "ATENÇÃO"
-  return { b1, b2, b3, b4, total, nivel }
+  return { b1, b2, b3, b4, b5, total, nivel }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -910,6 +945,97 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
       `Definir o ${kpi} como KPI central e revisá-lo em cada reunião de fechamento`,
     ]),
   }
+}
+
+// ── Bloco 5 — Ecossistema de Assessoria ──────────────────────────────────────
+
+export function analisarB5(f: FormSnapshot, scores: Scores): { texto: string; recomendacoes: string[] } {
+  const profs   = f.profissionais ?? []
+  const sat     = f.satisfacaoProfissionais ?? {}
+  const alinhados  = f.profissionaisAlinhados
+  const sentimento = f.sentimentoAlinhamento ?? ""
+  const recs: string[] = []
+
+  const tem = (p: string) => profs.includes(p)
+  const avgSat = profs.length > 0
+    ? profs.reduce((sum, p) => sum + (sat[p] ?? 5), 0) / profs.length
+    : null
+
+  // Cruzamentos com blocos anteriores
+  const gaps: string[] = []
+  if (!tem("agronomo") && scores.b1 < 15)
+    gaps.push("A pontuação baixa em Operação está diretamente ligada à ausência de Consultor Agronômico — sem acompanhamento técnico contínuo, as decisões de manejo ficam subotimizadas")
+  if (!tem("mercado_fisico") && !tem("mercado_financeiro") && scores.b2 < 15)
+    gaps.push("A exposição comercial do Bloco 2 reflete a falta de especialistas de mercado — sem quem proteja preço e receita, a margem fica exposta ao acaso")
+  if (!tem("contabil") && !tem("gestor_financeiro") && scores.b3 < 15)
+    gaps.push("A fragilidade financeira do Bloco 3 está associada à ausência de profissionais especializados em resultado e caixa")
+  if (!tem("gestor_financeiro") && scores.b4 < 15)
+    gaps.push("As decisões por intuição identificadas no Bloco 4 são típicas de operações sem um gestor financeiro e estratégico que traga método e dados ao processo")
+  if (tem("juridico") && (sat["juridico"] ?? 10) < 5 && scores.b3 < 15)
+    gaps.push("Você conta com Assessoria Jurídica mas com satisfação baixa — em operações com fragilidade financeira, a qualidade do suporte jurídico impacta diretamente nas renegociações e proteção de receita")
+
+  const gapTexto = gaps.length > 0
+    ? "\n\n" + gaps.join(". ") + "."
+    : ""
+
+  // Caso 1: nenhum profissional
+  if (profs.length === 0) {
+    recs.push("Priorizar a contratação de um Consultor Agronômico e de uma Assessoria Contábil como base — são os dois pilares mais críticos para qualquer operação rural de médio porte")
+    recs.push("Avaliar junto ao conselho quais as 3 decisões de maior impacto financeiro que você toma sozinho — e identificar qual profissional entregaria valor imediato em cada uma")
+    recs.push("Definir um orçamento anual para assessoria externa — o custo de um bom ecossistema é fracionário comparado ao custo de uma decisão tomada sem suporte adequado")
+    return {
+      texto: `Sua operação não conta com nenhum dos sete profissionais avaliados no ecossistema externo. Cada decisão de gestão, comercialização, planejamento financeiro e questão jurídica recai integralmente sobre você — sem suporte especializado, sem segunda opinião.\n\nEste é o modelo mais comum no agronegócio e o que concentra o maior risco na figura do produtor. Nenhum profissional pode ser excelente em todas as áreas que uma operação rural exige ao mesmo tempo.${gapTexto}`,
+      recomendacoes: recs,
+    }
+  }
+
+  // Caso 2: tem profissionais, satisfação média baixa
+  if (avgSat !== null && avgSat < 5) {
+    const baixos = profs.filter(p => (sat[p] ?? 10) < 5).map(p => PROF_LABELS[p] ?? p)
+    recs.push("Revisitar o papel de cada profissional com satisfação abaixo de 6/10 — avaliar se o problema é de expectativa, escopo ou entrega, e definir prazo para melhoria ou substituição")
+    recs.push("Estruturar uma pauta de entregas esperadas com cada assessor: o que entrega, em que frequência e com que indicador de qualidade — clareza de escopo resolve metade dos casos de insatisfação")
+    if (alinhados === false) recs.push("Promover ao menos uma reunião anual com todos os assessores juntos — profissionais que nunca se conheceram raramente trabalham de forma sinérgica")
+    return {
+      texto: `Você conta com ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema, mas a satisfação média de ${avgSat.toFixed(1)}/10 indica que a maioria não está entregando o nível esperado.${baixos.length > 0 ? ` As menores avaliações são de: ${baixos.join(", ")}.` : ""}\n\nTer profissionais que não entregam pode ser pior do que não tê-los: gera custo sem retorno e cria a falsa percepção de que o problema já está sendo tratado.${gapTexto}`,
+      recomendacoes: recs,
+    }
+  }
+
+  // Caso 3: cobertura boa, satisfação razoável, mas NUNCA sentaram juntos
+  if (profs.length >= 2 && alinhados === false) {
+    recs.push("Organizar uma reunião anual com todos os assessores: pauta única — resultado do ano, riscos identificados por cada área e estratégia alinhada para o próximo ciclo")
+    recs.push("Criar um resumo executivo mensal da operação (1 página) e compartilhar com todos os assessores — o dado que cada um acessa aumenta a qualidade do que cada um entrega")
+    recs.push("Identificar 2–3 decisões do próximo ciclo que se beneficiariam de mais de um especialista e convocá-los juntos — a sinergia raramente acontece espontaneamente, precisa ser promovida")
+    return {
+      texto: `Você tem ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema — mas eles nunca alinharam estratégias entre si. Cada um resolve a sua parte sem ver o todo: o contador não sabe o que o agrônomo recomendou, o jurídico não conhece a estrutura financeira, o gestor de mercado trabalha sem considerar o custo operacional.\n\nEste é o modelo mais comum no agronegócio — e o que mais desperdiça potencial. São profissionais competentes operando em silos, enquanto você permanece como o único elo entre todos. O valor mais raro não é ter os especialistas certos: é fazê-los trabalhar juntos.${gapTexto}`,
+      recomendacoes: recs,
+    }
+  }
+
+  // Caso 4: ecossistema completo, já sentaram juntos
+  if (profs.length >= 4 && alinhados === true && (avgSat === null || avgSat >= 7)) {
+    recs.push("Formalizar reuniões de alinhamento ao menos duas vezes por ano — com pauta estruturada: resultado do período, ajustes de estratégia e metas para o próximo ciclo")
+    recs.push("Criar um painel de indicadores compartilhado com todos os assessores para que cada especialista trabalhe com a mesma referência de dados")
+    recs.push("Avaliar sinergias não exploradas entre os assessores — financeiro e contábil juntos identificam oportunidades que nenhum dos dois vê sozinho")
+    return {
+      texto: `Você tem um dos ecossistemas mais completos: ${profs.length} profissionais, satisfação ${avgSat !== null ? `média de ${avgSat.toFixed(1)}/10` : "positiva"}, e já passaram pela experiência de alinhar estratégias juntos. Este é o ponto de partida de uma operação genuinamente profissionalizada.\n\nO diferencial daqui para frente não é mais encontrar os profissionais certos — você já os tem. É criar o ritual regular de alinhamento: reuniões de resultado, revisões de estratégia, e um espaço onde cada especialista conhece o que o outro está fazendo.${gapTexto}`,
+      recomendacoes: recs,
+    }
+  }
+
+  // Caso default
+  const t = avgSat !== null && avgSat >= 7 ? "forte" : avgSat !== null && avgSat >= 5 ? "medio" : "fraco"
+  const textos = {
+    forte: `Você tem ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema com satisfação acima da média. O próximo passo é garantir que esse time trabalhe de forma integrada — alinhando estratégias em torno dos mesmos objetivos.`,
+    medio: `Você conta com ${profs.length} profissional${profs.length > 1 ? "is" : ""} de suporte, mas há espaço para melhorar a qualidade das entregas ou ampliar a cobertura. Cada especialista agregado com clareza de escopo reduz o risco de decisão isolada.`,
+    fraco:  `Sua operação ainda ancora principalmente em você mesmo para as grandes decisões. Construir um ecossistema de suporte especializado é o que separa uma operação gerenciável de uma escalável.`,
+  }
+  recs.push("Mapear as 5 decisões de maior impacto do próximo ciclo e identificar qual especialista poderia agregar valor em cada uma")
+  recs.push("Definir um orçamento anual para assessoria externa — o custo de uma decisão errada em escala é sempre maior que o custo preventivo do especialista certo")
+  recs.push(alinhados === false
+    ? "Promover ao menos uma reunião de alinhamento anual com todos os assessores — a sinergia entre áreas raramente acontece espontaneamente"
+    : "Avaliar gaps de cobertura: financeiro, agronômico, jurídico e comercial são as quatro áreas críticas para qualquer operação rural")
+  return { texto: textos[t] + gapTexto, recomendacoes: recs }
 }
 
 // ── Exports públicos ─────────────────────────────────────────────────────────

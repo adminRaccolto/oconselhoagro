@@ -4,13 +4,13 @@ import Link from "next/link"
 
 export const metadata: Metadata = {
   title: "Diagnóstico Gratuito | O Conselho Agro",
-  description: "Em 3 minutos, descubra onde sua propriedade está e o que está freando o crescimento do seu negócio rural.",
+  description: "Em 3 minutos, descubra onde sua fazenda está e o que está freando o crescimento do seu negócio rural.",
 }
 
 const dimensoes = [
   {
     titulo: "Operação",
-    descricao: "Eficiência dos processos produtivos e uso dos recursos da propriedade.",
+    descricao: "Eficiência dos processos produtivos e uso dos recursos da fazenda.",
     icon: (
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
         <circle cx="14" cy="14" r="12" stroke="#C9A227" strokeWidth="1.5" strokeOpacity="0.4"/>
@@ -43,7 +43,7 @@ const dimensoes = [
   },
   {
     titulo: "Maturidade Gerencial",
-    descricao: "Planejamento, tomada de decisão e organização estratégica da propriedade.",
+    descricao: "Planejamento, tomada de decisão e organização estratégica da fazenda.",
     icon: (
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
         <circle cx="14" cy="14" r="12" stroke="#C9A227" strokeWidth="1.5" strokeOpacity="0.4"/>
@@ -57,7 +57,7 @@ const dimensoes = [
 const recebe = [
   {
     titulo: "Relatório personalizado",
-    descricao: "Uma análise completa da sua propriedade nas quatro dimensões, com pontuação e interpretação de cada resultado.",
+    descricao: "Uma análise completa da sua fazenda nas quatro dimensões, com pontuação e interpretação de cada resultado.",
   },
   {
     titulo: "Recomendações práticas",
@@ -111,19 +111,19 @@ export default function DiagnosticoLandingPage() {
 
           <h1 className="font-heading font-black text-white text-3xl sm:text-4xl leading-tight max-w-xl mb-5" style={{ textWrap: "balance" }}>
             Descubra onde sua<br />
-            <span className="text-gold">propriedade está</span><br />
+            <span className="text-gold">fazenda está</span><br />
             e onde ela pode chegar
           </h1>
 
           <p className="text-white/50 text-sm sm:text-base leading-relaxed max-w-sm mb-10">
-            Responda algumas perguntas e receba um diagnóstico personalizado — gratuito — da sua propriedade rural.
+            Responda algumas perguntas e receba um diagnóstico personalizado — gratuito — da sua fazenda.
           </p>
 
           <Link
             href="/diagnostico/form"
             className="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-yellow-400 transition-colors shadow-xl shadow-black/30 mb-16"
           >
-            Iniciar diagnóstico gratuito
+            Quero meu diagnóstico gratuito
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M5 12h14M12 5l7 7-7 7"/>
             </svg>
@@ -139,62 +139,67 @@ export default function DiagnosticoLandingPage() {
           </div>
         </section>
 
-        {/* O que será avaliado */}
-        <section className="px-5 pb-12 max-w-2xl mx-auto w-full">
-          <div className="mb-7 text-center">
-            <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que será avaliado</p>
-            <p className="text-white/40 text-sm">Quatro dimensões estratégicas da sua propriedade</p>
-          </div>
+        {/* O que será avaliado + O que você recebe — lado a lado */}
+        <section className="px-5 pb-12 max-w-5xl mx-auto w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
 
-          <div className="grid grid-cols-2 gap-3">
-            {dimensoes.map((d) => (
-              <div key={d.titulo}
-                className="rounded-2xl px-4 py-5 flex flex-col gap-3"
-                style={{
-                  background: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.09)",
-                  backdropFilter: "blur(12px)",
-                }}
-              >
-                {d.icon}
-                <div>
-                  <p className="text-white font-heading font-bold text-sm mb-1">{d.titulo}</p>
-                  <p className="text-white/40 text-xs leading-relaxed">{d.descricao}</p>
-                </div>
+            {/* O que será avaliado */}
+            <div>
+              <div className="mb-7 text-center">
+                <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que será avaliado</p>
+                <p className="text-white/40 text-sm">Quatro dimensões estratégicas da sua fazenda</p>
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* O que você recebe */}
-        <section className="px-5 pb-12 max-w-2xl mx-auto w-full">
-          <div className="mb-7 text-center">
-            <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que você recebe</p>
-            <p className="text-white/40 text-sm leading-relaxed max-w-sm mx-auto" style={{ textWrap: "balance" }}>
-              Você receberá uma avaliação da maturidade da gestão da sua fazenda nas áreas de operação, finanças, gestão e estratégia, com um direcionamento inicial para evolução.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {recebe.map((r, i) => (
-              <div key={r.titulo}
-                className="rounded-2xl px-5 py-4 flex items-start gap-4"
-                style={{
-                  background: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.09)",
-                  backdropFilter: "blur(12px)",
-                }}
-              >
-                <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center mt-0.5"
-                  style={{ background: "rgba(201,162,39,0.15)", border: "1px solid rgba(201,162,39,0.3)" }}>
-                  <span className="text-gold text-[11px] font-black font-heading">{i + 1}</span>
-                </div>
-                <div>
-                  <p className="text-white font-heading font-bold text-sm mb-1">{r.titulo}</p>
-                  <p className="text-white/40 text-xs leading-relaxed">{r.descricao}</p>
-                </div>
+              <div className="grid grid-cols-2 gap-3">
+                {dimensoes.map((d) => (
+                  <div key={d.titulo}
+                    className="rounded-2xl px-4 py-5 flex flex-col gap-3"
+                    style={{
+                      background: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.09)",
+                      backdropFilter: "blur(12px)",
+                    }}
+                  >
+                    {d.icon}
+                    <div>
+                      <p className="text-white font-heading font-bold text-sm mb-1">{d.titulo}</p>
+                      <p className="text-white/40 text-xs leading-relaxed">{d.descricao}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {/* O que você recebe */}
+            <div>
+              <div className="mb-7 text-center">
+                <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-gold/70 mb-2">O que você recebe</p>
+                <p className="text-white/40 text-sm leading-relaxed max-w-sm mx-auto" style={{ textWrap: "balance" }}>
+                  Você receberá uma avaliação da maturidade da gestão da sua fazenda nas áreas de operação, finanças, gestão e estratégia, com um direcionamento inicial para evolução.
+                </p>
+              </div>
+              <div className="flex flex-col gap-3">
+                {recebe.map((r, i) => (
+                  <div key={r.titulo}
+                    className="rounded-2xl px-5 py-4 flex items-start gap-4"
+                    style={{
+                      background: "rgba(255,255,255,0.05)",
+                      border: "1px solid rgba(255,255,255,0.09)",
+                      backdropFilter: "blur(12px)",
+                    }}
+                  >
+                    <div className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center mt-0.5"
+                      style={{ background: "rgba(201,162,39,0.15)", border: "1px solid rgba(201,162,39,0.3)" }}>
+                      <span className="text-gold text-[11px] font-black font-heading">{i + 1}</span>
+                    </div>
+                    <div>
+                      <p className="text-white font-heading font-bold text-sm mb-1">{r.titulo}</p>
+                      <p className="text-white/40 text-xs leading-relaxed">{r.descricao}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
           </div>
         </section>
 

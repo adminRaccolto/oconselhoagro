@@ -74,7 +74,7 @@ async function createMonthlySubscription(
   valor: number,
   card: CardData,
   holder: HolderInfo
-): Promise<void> {
+): Promise<string> {
   const descricao =
     process.env.INSCRICAO_DESCRICAO ?? "O Conselho Agro — Assinatura Mensal"
 
@@ -110,6 +110,7 @@ async function createMonthlySubscription(
   if (!res.ok || (data.errors && data.errors.length > 0)) {
     throw new Error(data.errors?.[0]?.description ?? data.errors?.[0]?.code ?? "Pagamento recusado")
   }
+  return data.id as string
 }
 
 // Plano anual → pagamento único parcelado em 12x
@@ -186,25 +187,51 @@ async function updateMentoraSys(
   }
 }
 
-async function registrarContrato(
-  email: string,
-  plano: "mensal" | "anual",
-  valorFinal: number,
-  valorOriginal: number,
-  cupom: string | undefined,
-  descontoPct: number | undefined
-) {
+interface ContratoPayload {
+  email: string
+  nome: string
+  cpf: string
+  telefone: string
+  cep: string
+  logradouro: string
+  numero: string
+  complemento?: string
+  bairro: string
+  cidade: string
+  estado: string
+  asaas_customer_id: string
+  asaas_subscription_id?: string
+  plano: "mensal" | "anual"
+  valorFinal: number
+  valorOriginal: number
+  cupom?: string
+  descontoPct?: number
+}
+
+async function registrarContrato(p: ContratoPayload) {
   const res = await fetch(`${crmBase()}/api/contratos`, {
     method: "POST",
     headers: crmHeaders(),
     body: JSON.stringify({
-      email,
-      produto: "conselho_agro",
-      plano,
-      valor: valorFinal,
-      valor_original: valorOriginal,
-      ...(cupom ? { cupom, desconto_pct: descontoPct ?? 0 } : {}),
-      data_inicio: new Date().toISOString().split("T")[0],
+      email:                p.email,
+      nome:                 p.nome,
+      cpf:                  p.cpf,
+      telefone:             p.telefone,
+      cep:                  p.cep,
+      logradouro:           p.logradouro,
+      numero:               p.numero,
+      complemento:          p.complemento,
+      bairro:               p.bairro,
+      cidade:               p.cidade,
+      estado:               p.estado,
+      asaas_customer_id:    p.asaas_customer_id,
+      asaas_subscription_id: p.asaas_subscription_id,
+      produto:              "conselho_agro",
+      plano:                p.plano,
+      valor:                p.valorFinal,
+      valor_original:       p.valorOriginal,
+      ...(p.cupom ? { cupom: p.cupom, desconto_pct: p.descontoPct ?? 0 } : {}),
+      data_inicio:          new Date().toISOString().split("T")[0],
     }),
   })
   if (!res.ok) {
@@ -308,14 +335,34 @@ export async function POST(req: NextRequest) {
     const customerId = await upsertAsaasCustomer(nome, email, cpfClean, holder.fone)
 
     // 3. Processa pagamento conforme plano
+    let asaasSubscriptionId: string | undefined
     if (planoSelecionado === "anual") {
       await createAnnualInstallment(customerId, email, valorFinal, card, holder)
     } else {
-      await createMonthlySubscription(customerId, email, valorFinal, card, holder)
+      asaasSubscriptionId = await createMonthlySubscription(customerId, email, valorFinal, card, holder)
     }
 
-    // 4. Registra contrato no MentoraSys (com info de cupom)
-    await registrarContrato(email, planoSelecionado, valorFinal, valorBase, cupom, pct || undefined)
+    // 4. Registra contrato no MentoraSys — cria/atualiza cliente + assinatura
+    await registrarContrato({
+      email,
+      nome,
+      cpf:                  cpfClean,
+      telefone:             holder.fone,
+      cep:                  cepClean,
+      logradouro:           rua as string ?? "",
+      numero:               numero as string ?? "",
+      complemento:          complemento as string | undefined,
+      bairro:               bairro as string ?? "",
+      cidade:               cidade as string ?? "",
+      estado:               estado as string ?? "",
+      asaas_customer_id:    customerId,
+      asaas_subscription_id: asaasSubscriptionId,
+      plano:                planoSelecionado,
+      valorFinal,
+      valorOriginal:        valorBase,
+      cupom,
+      descontoPct:          pct || undefined,
+    })
 
     // 5. Envia e-mail de boas-vindas em background (não bloqueia a resposta)
     after(async () => {

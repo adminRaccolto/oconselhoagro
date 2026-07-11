@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const navLinks = [
   { href: "/", label: "Início" },
   { href: "/#sobre", label: "O Conselho" },
-  { href: "/participe", label: "Participe" },
+  { href: "/diagnostico", label: "Participe" },
   { href: "/alunos", label: "Alunos" },
   { href: "/parceiros", label: "Parceiros" },
 ];
@@ -52,10 +52,10 @@ export function Header() {
           </nav>
 
           <Link
-            href="/participe"
+            href="/diagnostico"
             className="hidden lg:inline-flex items-center px-5 py-2 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase hover:bg-gold-light transition-colors"
           >
-            Quero Participar
+            Quero Fazer Parte do Conselho Agro
           </Link>
 
           {/* Mobile menu button */}
@@ -84,11 +84,11 @@ export function Header() {
               </Link>
             ))}
             <Link
-              href="/participe"
+              href="/diagnostico"
               onClick={() => setOpen(false)}
               className="mt-3 text-center px-5 py-3 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase"
             >
-              Quero Participar
+              Quero Fazer Parte do Conselho Agro
             </Link>
           </nav>
         </div>

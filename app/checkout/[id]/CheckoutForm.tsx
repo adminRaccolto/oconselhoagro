@@ -75,6 +75,8 @@ function RaccoltoLogo({ height = 20, className = "" }: { height?: number; classN
 export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props) {
   const plano: Plano = "anual"
 
+  const [nomeVal, setNomeVal]   = useState(nome)
+  const [emailVal, setEmailVal] = useState(email)
   const [cpf, setCpf]           = useState("")
   const [telefone, setTelefone] = useState("")
   const [cep, setCep]           = useState("")
@@ -145,7 +147,7 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
       const res = await fetch("/api/checkout/cupom", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cupom: code, email, plano }),
+        body: JSON.stringify({ cupom: code, email: emailVal, plano }),
       })
       const data = await res.json()
       if (data.valido) {
@@ -184,7 +186,7 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nome, email, telefone,
+          nome: nomeVal, email: emailVal, telefone,
           cpf: cpf.replace(/\D/g, ""),
           cep: cep.replace(/\D/g, ""),
           rua, numero,
@@ -334,12 +336,18 @@ export function CheckoutForm({ id, nome, email, valorMensal, valorAnual }: Props
               <p className="text-[9px] font-heading font-bold tracking-[0.15em] uppercase text-white/30">Dados pessoais</p>
 
               <div>
-                <label className={labelCls}>Nome</label>
-                <div className={inputROCls}>{nome}</div>
+                <label className={labelCls}>Nome *</label>
+                {nome
+                  ? <div className={inputROCls}>{nome}</div>
+                  : <input className={inputCls} type="text" placeholder="Seu nome completo"
+                      value={nomeVal} onChange={e => setNomeVal(e.target.value)} required />}
               </div>
               <div>
-                <label className={labelCls}>E-mail</label>
-                <div className={`${inputROCls} truncate`} title={email}>{email}</div>
+                <label className={labelCls}>E-mail *</label>
+                {email
+                  ? <div className={`${inputROCls} truncate`} title={email}>{email}</div>
+                  : <input className={inputCls} type="email" placeholder="seu@email.com.br"
+                      value={emailVal} onChange={e => setEmailVal(e.target.value)} required />}
               </div>
 
               <div className="grid grid-cols-2 gap-2">

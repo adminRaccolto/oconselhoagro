@@ -6,13 +6,14 @@ import Image from "next/image"
 import { ArrowRight, Loader2 } from "lucide-react"
 import { encodeRelatorio } from "@/lib/diagnostico-codec"
 import type { FormSnapshot } from "@/lib/diagnostico-score"
+import { PROF_LABELS } from "@/lib/diagnostico-score"
 import type { LeadData } from "@/lib/lead-codec"
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Atividade = string
 type SistemaGado = string | undefined
-type Bloco = "operacao" | "custos" | "financeiro" | "gestao"
+type Bloco = "operacao" | "custos" | "financeiro" | "gestao" | "ecossistema"
 
 interface QState {
   // B1
@@ -36,6 +37,11 @@ interface QState {
   // B4
   usaSoftwareGestao: string; sabeCustoPorUnidade: boolean | null
   clarezaCustos: boolean | null; baseDecisoes: string; reuniaoFechamento: boolean | null
+  // B5
+  profissionais: string[]
+  satisfacaoProfissionais: Record<string, number>
+  profissionaisAlinhados: boolean | null
+  sentimentoAlinhamento: string
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -239,10 +245,11 @@ function RadioGroup<T extends string | number>({ opcoes, valor, onChange }: {
 }
 
 const BLOCOS: { id: Bloco; label: string; sub: string }[] = [
-  { id: "operacao",   label: "Operação & Produção",    sub: "Estrutura física e autonomia operacional da fazenda." },
-  { id: "custos",     label: "Custos & Comercialização", sub: "Estrutura de custos e posicionamento comercial." },
-  { id: "financeiro", label: "Financeiro",              sub: "Saúde financeira, crédito e histórico." },
-  { id: "gestao",     label: "Gestão",                  sub: "Maturidade gerencial e uso de dados para decisão." },
+  { id: "operacao",    label: "Operação & Produção",         sub: "Estrutura física e autonomia operacional da fazenda." },
+  { id: "custos",      label: "Custos & Comercialização",    sub: "Estrutura de custos e posicionamento comercial." },
+  { id: "financeiro",  label: "Financeiro",                  sub: "Saúde financeira, crédito e histórico." },
+  { id: "gestao",      label: "Gestão",                      sub: "Maturidade gerencial e uso de dados para decisão." },
+  { id: "ecossistema", label: "Ecossistema de Assessoria",   sub: "Profissionais externos e alinhamento estratégico." },
 ]
 
 // ── Main component ─────────────────────────────────────────────────────────────
@@ -269,11 +276,29 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
     frustracaoSafraIdx: null, sacasPerdidas: "", percentualCusteio: "", captacoes: "",
     usaSoftwareGestao: "", sabeCustoPorUnidade: null,
     clarezaCustos: null, baseDecisoes: "", reuniaoFechamento: null,
+    profissionais: [], satisfacaoProfissionais: {},
+    profissionaisAlinhados: null, sentimentoAlinhamento: "",
   })
 
   function set<K extends keyof QState>(field: K, value: QState[K]) {
     setQ(prev => ({ ...prev, [field]: value }))
     setErro("")
+  }
+
+  function toggleProfissional(valor: string) {
+    setQ(prev => {
+      const curr = prev.profissionais
+      const next = curr.includes(valor) ? curr.filter(v => v !== valor) : [...curr, valor]
+      // remove satisfaction for deselected professional
+      const sat = { ...prev.satisfacaoProfissionais }
+      if (!next.includes(valor)) delete sat[valor]
+      return { ...prev, profissionais: next, satisfacaoProfissionais: sat }
+    })
+    setErro("")
+  }
+
+  function setSatisfacao(prof: string, val: number) {
+    setQ(prev => ({ ...prev, satisfacaoProfissionais: { ...prev.satisfacaoProfissionais, [prof]: val } }))
   }
 
   function toggleOperacao(valor: string) {
@@ -343,18 +368,24 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
       operacao: validarOperacao,
       custos: validarCustos,
       financeiro: validarFinanceiro,
-      gestao: () => true,
+      gestao: validarGestao,
+      ecossistema: () => {
+        if (q.profissionaisAlinhados === null && q.profissionais.length > 0)
+          return setErroR("Responda se seus profissionais já sentaram juntos.")
+        if (!q.sentimentoAlinhamento)
+          return setErroR("Selecione como se sentiria com os profissionais alinhados.")
+        return true
+      },
     }
     if (!validadores[bloco]()) return
     setErro("")
-    const ordem: Bloco[] = ["operacao", "custos", "financeiro", "gestao"]
+    const ordem: Bloco[] = ["operacao", "custos", "financeiro", "gestao", "ecossistema"]
     const idx = ordem.indexOf(bloco)
-    if (idx < 3) { setBloco(ordem[idx + 1]); window.scrollTo(0, 0) }
+    if (idx < 4) { setBloco(ordem[idx + 1]); window.scrollTo(0, 0) }
     else enviarDiagnostico()
   }
 
   async function enviarDiagnostico() {
-    if (!validarGestao()) return
     setLoading(true)
     try {
       const snapshot: FormSnapshot = {
@@ -379,6 +410,10 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
         sabeCustoPorUnidade: q.sabeCustoPorUnidade,
         clarezaCustos: q.clarezaCustos,
         baseDecisoes: q.baseDecisoes, reuniaoFechamento: q.reuniaoFechamento,
+        profissionais: q.profissionais,
+        satisfacaoProfissionais: q.satisfacaoProfissionais,
+        profissionaisAlinhados: q.profissionaisAlinhados,
+        sentimentoAlinhamento: q.sentimentoAlinhamento,
       }
 
       const token = encodeRelatorio(snapshot)
@@ -465,7 +500,7 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
           ))}
         </div>
         <p className="text-gold/70 text-[10px] font-bold tracking-[0.15em] uppercase mt-2">
-          Bloco {blocoIdx + 1} de 4
+          Bloco {blocoIdx + 1} de 5
         </p>
       </div>
 
@@ -693,6 +728,82 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
               </div>
             </>}
 
+            {/* ── BLOCO 5 — ECOSSISTEMA ── */}
+            {bloco === "ecossistema" && <>
+              <div>
+                <label className={labelCls}>Quais profissionais ou empresas você já contratou ou contrata regularmente? (pode selecionar mais de um)</label>
+                <div className="flex flex-col gap-2">
+                  {(Object.entries(PROF_LABELS) as [string, string][]).map(([id, label]) => {
+                    const ativo = q.profissionais.includes(id)
+                    return (
+                      <button key={id} type="button" onClick={() => toggleProfissional(id)}
+                        className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${ativo ? "bg-navy text-gold border-navy" : "border-navy/10 text-navy bg-white hover:border-navy/30"}`}>
+                        {ativo ? "✓ " : ""}{label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {q.profissionais.length === 0 && (
+                  <p className="text-navy/40 text-xs mt-3 leading-relaxed">Não há problema em não ter nenhum — isso é parte do diagnóstico.</p>
+                )}
+              </div>
+
+              {q.profissionais.length > 0 && (
+                <div>
+                  <label className={labelCls}>De 0 a 10, como você avalia a satisfação com cada um deles?</label>
+                  <div className="flex flex-col gap-5 mt-1">
+                    {q.profissionais.map(id => {
+                      const val = q.satisfacaoProfissionais[id] ?? 5
+                      return (
+                        <div key={id}>
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-xs font-medium text-navy/70">{PROF_LABELS[id]}</span>
+                            <span className="text-xs font-black font-heading text-navy w-5 text-right">{val}</span>
+                          </div>
+                          <input
+                            type="range" min={0} max={10} step={1}
+                            value={val}
+                            onChange={e => setSatisfacao(id, Number(e.target.value))}
+                            className="w-full accent-[#C9A227] cursor-pointer"
+                          />
+                          <div className="flex justify-between text-[10px] text-navy/30 mt-0.5">
+                            <span>0 — Muito insatisfeito</span>
+                            <span>10 — Excelente</span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {q.profissionais.length > 1 && (
+                <div>
+                  <label className={labelCls}>Esses profissionais já sentaram juntos para alinhar estratégias sobre a sua fazenda?</label>
+                  <div className="flex gap-3">
+                    <BoolBtn valor={true}  atual={q.profissionaisAlinhados} onChange={v => set("profissionaisAlinhados", v)} />
+                    <BoolBtn valor={false} atual={q.profissionaisAlinhados} onChange={v => set("profissionaisAlinhados", v)} />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className={labelCls}>Se todos os seus assessores trabalhassem de forma integrada e alinhada à sua fazenda, como você se sentiria?</label>
+                <div className="flex flex-col gap-2">
+                  {[
+                    { valor: "me_sentiria_mais_seguro",       label: "Me sentiria muito mais seguro nas decisões" },
+                    { valor: "olharia_com_desconfianca",      label: "Olharia com desconfiança — prefiro decidir sozinho" },
+                    { valor: "nao_faria_diferenca",           label: "Não faria muita diferença no meu dia a dia" },
+                  ].map(op => (
+                    <button key={op.valor} type="button" onClick={() => set("sentimentoAlinhamento", op.valor)}
+                      className={`text-left px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${q.sentimentoAlinhamento === op.valor ? "bg-navy text-gold border-navy" : "border-navy/10 text-navy bg-white hover:border-navy/30"}`}>
+                      {op.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>}
+
             {/* ── BLOCO 4 — GESTÃO ── */}
             {bloco === "gestao" && <>
               <div>
@@ -746,13 +857,13 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
             >
               {loading
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Processando...</>
-                : bloco === "gestao"
+                : bloco === "ecossistema"
                   ? <>Receber meu diagnóstico <ArrowRight className="w-4 h-4" /></>
                   : <>Próximo bloco <ArrowRight className="w-4 h-4" /></>
               }
             </button>
 
-            {bloco === "gestao" && (
+            {bloco === "ecossistema" && (
               <p className="text-center text-navy/40 text-xs">
                 O diagnóstico será enviado para <strong>{lead.email}</strong>
               </p>

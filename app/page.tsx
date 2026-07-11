@@ -21,7 +21,7 @@ const isFor = [
   "Produtores rurais com visão de empresa, não só de fazenda",
   "Empresários do agro que querem escalar com estrutura",
   "Sucessores que precisam profissionalizar a gestão familiar",
-  "Quem enxerga conhecimento como o maior ativo da propriedade",
+  "Quem enxerga conhecimento como o maior ativo da fazenda",
   "Produtores dispostos a trocar experiências reais com pares",
 ];
 
@@ -50,7 +50,7 @@ const voices = [
 ];
 
 const steps = [
-  { n: "01", title: "Solicite sua vaga",    body: "Preencha o formulário. Nossa equipe avalia o seu perfil e entra em contato." },
+  { n: "01", title: "Diagnóstico gratuito",    body: "Em 3 minutos, descubra o nível de maturidade da sua fazenda nas quatro dimensões que definem o sucesso no agro." },
   { n: "02", title: "Conversa de alinhamento", body: "Um encontro para entender seus objetivos e confirmar o encaixe no grupo." },
   { n: "03", title: "Acesse o ecossistema", body: "Especialistas, pares, conteúdos e encontros. Tudo em um único ambiente." },
   { n: "04", title: "Construa legado",      body: "Com estrutura, estratégia e as conexões certas, você vai mais longe — mais rápido." },
@@ -119,7 +119,7 @@ export default function HomePage() {
 
           <div className="flex flex-col sm:flex-row gap-3 mt-2">
             <Link
-              href="/participe"
+              href="/diagnostico"
               className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-gold text-navy font-heading font-bold text-sm tracking-wide uppercase hover:bg-gold-light transition-colors shadow-lg shadow-black/30"
             >
               Solicitar Minha Vaga <ArrowRight className="h-4 w-4" />
@@ -319,6 +319,50 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ── DIAGNÓSTICO GRATUITO ─────────────────────────────────────────── */}
+      <section className="bg-cream py-24 px-4">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-14">
+            <p className="text-gold font-heading font-semibold text-xs tracking-[0.3em] uppercase mb-3">Primeiro Passo</p>
+            <h2 className="font-heading font-black text-3xl sm:text-4xl text-navy uppercase tracking-wide leading-tight" style={{ textWrap: "balance" }}>
+              Antes de qualquer decisão,{" "}
+              <span className="text-gold">entenda onde está sua fazenda</span>
+            </h2>
+            <p className="text-navy/60 mt-5 max-w-xl mx-auto text-sm leading-relaxed">
+              Desenvolvemos um diagnóstico gratuito e personalizado para produtores rurais.
+              Você descobre em qual nível está sua gestão — e o que está travando o crescimento do seu negócio.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+            {[
+              { n: "01", titulo: "Operação",             desc: "Eficiência dos processos produtivos e uso dos recursos da fazenda." },
+              { n: "02", titulo: "Custos",               desc: "Estrutura de custos, controle de insumos e relação custo-benefício." },
+              { n: "03", titulo: "Saúde Financeira",     desc: "Fluxo de caixa, endividamento, margem e sustentabilidade do negócio." },
+              { n: "04", titulo: "Maturidade Gerencial", desc: "Planejamento, tomada de decisão e organização estratégica da fazenda." },
+            ].map(({ n, titulo, desc }) => (
+              <div key={n} className="bg-white rounded-2xl p-6 border border-navy/10 flex flex-col gap-3 shadow-sm">
+                <span className="text-[10px] font-heading font-bold text-gold/70 tracking-[0.22em] uppercase">{n}</span>
+                <p className="font-heading font-black text-navy text-sm uppercase tracking-wide leading-snug">{titulo}</p>
+                <p className="text-navy/50 text-xs leading-snug">{desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
+            <Link
+              href="/diagnostico"
+              className="inline-flex items-center gap-2 px-10 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-gold-light transition-colors shadow-lg shadow-black/10"
+            >
+              Fazer diagnóstico gratuito <ArrowRight className="h-4 w-4" />
+            </Link>
+            <p className="text-navy/35 text-xs font-heading tracking-wide text-center">
+              100% gratuito · 3 minutos · Relatório personalizado no seu e-mail
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ── O ECOSSISTEMA (MANDALA) ──────────────────────────────────────── */}
       <section id="ecossistema" className="bg-navy py-24 px-4">
         <div className="max-w-6xl mx-auto">
@@ -420,11 +464,11 @@ export default function HomePage() {
               </p>
               <p className="text-navy/70 leading-relaxed text-sm">
                 A Raccolto nasceu para ajudar produtores rurais a administrarem suas
-                propriedades com visão empresarial. O Conselho Agro é a nossa maior
+                fazendas com visão empresarial. O Conselho Agro é a nossa maior
                 expressão: um ecossistema completo, exclusivo e focado em resultado real.
               </p>
               <Link
-                href="/participe"
+                href="/diagnostico"
                 className="inline-flex items-center gap-2 text-sm font-heading font-bold text-navy uppercase tracking-wide hover:text-gold transition-colors"
               >
                 Solicitar uma vaga <ArrowRight className="h-4 w-4" />
@@ -494,7 +538,7 @@ export default function HomePage() {
             é o que faltava. Não deixe a vaga passar.
           </p>
           <Link
-            href="/participe"
+            href="/diagnostico"
             className="inline-flex items-center gap-2 px-10 py-4 rounded-full bg-gold text-navy font-heading font-black text-sm tracking-wide uppercase hover:bg-gold-light transition-colors shadow-lg shadow-black/30"
           >
             Solicitar Minha Vaga <ArrowRight className="h-4 w-4" />

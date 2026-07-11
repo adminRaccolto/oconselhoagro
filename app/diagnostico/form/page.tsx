@@ -4,7 +4,7 @@ import { DiagnosticoForm } from "@/components/DiagnosticoForm"
 
 export const metadata: Metadata = {
   title: "Diagnóstico Gratuito | O Conselho Agro",
-  description: "Receba um diagnóstico personalizado da sua propriedade e descubra o que está freando o crescimento do seu negócio rural.",
+  description: "Receba um diagnóstico personalizado da sua fazenda e descubra o que está freando o crescimento do seu negócio rural.",
 }
 
 export default function DiagnosticoPage() {
