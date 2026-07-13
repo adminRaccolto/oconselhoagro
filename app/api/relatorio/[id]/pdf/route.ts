@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { renderToBuffer } from "@react-pdf/renderer"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { decodeAny } from "@/lib/diagnostico-crypto"
 import {
   computeScores,
   analisarB1, analisarB2, analisarB3, analisarB4,
@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
-  const form = decodeRelatorio(id)
+  const form = decodeAny(id)
   if (!form) return NextResponse.json({ error: "Token inválido" }, { status: 400 })
 
   const scores = computeScores(form)

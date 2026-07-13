@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Resend } from "resend"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { encryptSnapshot } from "@/lib/diagnostico-crypto"
 import { computeScores } from "@/lib/diagnostico-score"
+import type { FormSnapshot } from "@/lib/diagnostico-score"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = process.env.RESEND_FROM ?? "O Conselho Agro <no-reply@raccolto.com.br>"
@@ -100,49 +101,73 @@ export async function POST(req: NextRequest) {
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   if (webhookSecret) headers["x-conselho-agro-secret"] = webhookSecret
 
-  const {
-    nomeCompleto, celular, nome: nomeOrig, telefone: telefoneOrig,
-    email: emailBody, atividade, sistemaGado, cpfCnpj,
-    linkDiagnostico,
-  } = body
+  const nome:  string = body.nome ?? body.nomeCompleto ?? ""
+  const email: string = body.email ?? ""
+  const telefone: string = body.telefone ?? body.celular ?? ""
 
-  const nome = nomeOrig ?? nomeCompleto ?? ""
-  const email: string = emailBody ?? ""
-  const link: string = linkDiagnostico ?? `${appBase}/diagnostico`
-
-  // Decodifica o snapshot do link para calcular scores reais
-  let scoreTotal: number | undefined
-  let nivel: string | undefined
-  let scoreB1: number | undefined, scoreB2: number | undefined
-  let scoreB3: number | undefined, scoreB4: number | undefined, scoreB5: number | undefined
-  let formFields: Record<string, unknown> = {}
-
-  if (linkDiagnostico) {
-    const token = (linkDiagnostico as string).split("/").pop()
-    if (token) {
-      const form = decodeRelatorio(token)
-      if (form) {
-        const scores = computeScores(form)
-        scoreTotal = scores.total
-        nivel = scores.nivel
-        scoreB1 = scores.b1; scoreB2 = scores.b2
-        scoreB3 = scores.b3; scoreB4 = scores.b4; scoreB5 = scores.b5
-        // Campos do questionário (sem email — MentoraSys dispara e-mail automático na criação)
-        const { email: _e, ...rest } = form as unknown as Record<string, unknown>
-        void _e
-        formFields = rest
-      }
-    }
+  // Constrói o FormSnapshot completo no servidor — o cliente não gera mais a URL
+  const snapshot: FormSnapshot = {
+    nome,
+    email,
+    atividade:              body.atividade ?? "",
+    sistemaGado:            body.sistemaGado ?? null,
+    temEstruturaPropria:    body.temEstruturaPropria ?? null,
+    percentualArrendado:    body.percentualArrendado ?? null,
+    operacoesTerceirizadas: body.operacoesTerceirizadas ?? [],
+    producaoMedia:          body.producaoMedia ?? "",
+    taxaLotacao:            body.taxaLotacao ?? "",
+    taxaDesfrute:           body.taxaDesfrute ?? "",
+    pastageDegradada:       body.pastageDegradada ?? "",
+    mesesSemiConf:          body.mesesSemiConf ?? "",
+    gpdMedio:               body.gpdMedio ?? "",
+    diasConfinamento:       body.diasConfinamento ?? "",
+    custoInsumos:           body.custoInsumos ?? "",
+    conversaoAlimentar:     body.conversaoAlimentar ?? "",
+    custoDietaArroba:       body.custoDietaArroba ?? "",
+    hectaresPorTrabalhador: body.hectaresPorTrabalhador ?? null,
+    travaComercializacao:   body.travaComercializacao ?? null,
+    boaLeituraMercado:      body.boaLeituraMercado ?? null,
+    frustracaoSafraIdx:     body.frustracaoSafra ?? body.frustracaoSafraIdx ?? null,
+    sacasPerdidas:          body.sacasPerdidas?.toString() ?? "",
+    percentualCusteio:      body.percentualCusteio ?? "",
+    captacoes:              body.captacoes ?? "",
+    usaSoftwareGestao:      body.usaSoftwareGestao ?? "",
+    sabeCustoPorUnidade:    body.sabeCustoPorUnidade ?? null,
+    clarezaCustos:          body.clarezaCustos ?? null,
+    baseDecisoes:           body.baseDecisoes ?? "",
+    reuniaoFechamento:      body.reuniaoFechamento ?? null,
+    profissionais:          body.profissionais ?? [],
+    satisfacaoProfissionais: body.satisfacaoProfissionais ?? {},
+    profissionaisAlinhados: body.profissionaisAlinhados ?? null,
+    sentimentoAlinhamento:  body.sentimentoAlinhamento ?? "",
   }
+
+  // Gera URL criptografada no servidor — PII nunca fica exposta na URL
+  let link: string
+  try {
+    const token = encryptSnapshot(snapshot)
+    link = `${appBase}/relatorio/${token}`
+  } catch (err) {
+    console.error("[diagnostico/submit] Falha ao criptografar snapshot:", err)
+    return NextResponse.json({ error: "Erro interno ao gerar relatório." }, { status: 500 })
+  }
+
+  // Calcula scores para enviar ao MentoraSys
+  const scores = computeScores(snapshot)
+  const { email: _e, ...snapshotSemEmail } = snapshot as unknown as Record<string, unknown>
+  void _e
 
   const payload: Record<string, unknown> = {
     nome,
-    telefone: telefoneOrig ?? celular,
-    atividade,
-    ...(sistemaGado ? { sistemaGado } : {}),
-    ...(cpfCnpj     ? { cpfCnpj }     : {}),
-    ...(scoreTotal !== undefined ? { scoreTotal, nivel, scoreB1, scoreB2, scoreB3, scoreB4, scoreB5 } : {}),
-    ...formFields,
+    telefone,
+    atividade:  snapshot.atividade,
+    ...(snapshot.sistemaGado ? { sistemaGado: snapshot.sistemaGado } : {}),
+    ...(body.cpfCnpj         ? { cpfCnpj: body.cpfCnpj }           : {}),
+    scoreTotal: scores.total,
+    nivel:      scores.nivel,
+    scoreB1: scores.b1, scoreB2: scores.b2,
+    scoreB3: scores.b3, scoreB4: scores.b4, scoreB5: scores.b5,
+    ...snapshotSemEmail,
     linkDiagnostico: link,
   }
 
@@ -161,7 +186,7 @@ export async function POST(req: NextRequest) {
     }).catch(err => console.error("[diagnostico/submit] MentoraSys conexão:", err)),
 
     // Envia e-mail com link do relatório
-    email && linkDiagnostico
+    email && link
       ? resend.emails.send({
           from: FROM,
           to: email,
@@ -174,5 +199,5 @@ export async function POST(req: NextRequest) {
       : Promise.resolve(),
   ])
 
-  return NextResponse.json({ ok: true }, { status: 201 })
+  return NextResponse.json({ ok: true, relatorioUrl: link }, { status: 201 })
 }

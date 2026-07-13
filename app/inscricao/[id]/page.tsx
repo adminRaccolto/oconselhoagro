@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { decodeAny } from "@/lib/diagnostico-crypto"
 import { InscricaoForm } from "./InscricaoForm"
 
 export const metadata = {
@@ -12,7 +12,7 @@ export default async function InscricaoPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const form = decodeRelatorio(id)
+  const form = decodeAny(id)
   if (!form) notFound()
 
   // Extract what we know from the diagnostic token

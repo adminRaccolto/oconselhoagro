@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { decodeAny } from "@/lib/diagnostico-crypto"
 import { VideoGate } from "./VideoGate"
 
 export default async function ResultadoPage({
@@ -8,7 +8,7 @@ export default async function ResultadoPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const form = decodeRelatorio(id)
+  const form = decodeAny(id)
   if (!form) notFound()
 
   const nomeDisplay = form.nome?.split(" ")[0] ?? "Produtor"

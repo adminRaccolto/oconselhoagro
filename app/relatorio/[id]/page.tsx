@@ -2,7 +2,7 @@ import React from "react"
 import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { decodeAny } from "@/lib/diagnostico-crypto"
 import {
   computeScores,
   analisarB1, analisarB2, analisarB3, analisarB4, analisarB5,
@@ -835,7 +835,7 @@ export default async function RelatorioPage({
   const sp = await searchParams
   const isFree = sp.free === "1"
 
-  const form = decodeRelatorio(id)
+  const form = decodeAny(id)
   if (!form) notFound()
 
   const scores = computeScores(form as FormSnapshot)

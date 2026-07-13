@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation"
-import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { decodeAny } from "@/lib/diagnostico-crypto"
 import { CheckoutForm } from "./CheckoutForm"
 
 export const metadata = {
@@ -12,7 +12,7 @@ export default async function CheckoutPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const form = decodeRelatorio(id)
+  const form = decodeAny(id)
   if (!form) notFound()
 
   // Tenta buscar preço atual do MentoraSys; env vars como fallback

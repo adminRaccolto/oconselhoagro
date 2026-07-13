@@ -4,7 +4,6 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { ArrowRight, Loader2 } from "lucide-react"
-import { encodeRelatorio } from "@/lib/diagnostico-codec"
 import type { FormSnapshot } from "@/lib/diagnostico-score"
 import { PROF_LABELS } from "@/lib/diagnostico-score"
 import type { LeadData } from "@/lib/lead-codec"
@@ -416,9 +415,7 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
         sentimentoAlinhamento: q.sentimentoAlinhamento,
       }
 
-      const token = encodeRelatorio(snapshot)
-      const linkDiagnostico = `${window.location.origin}/relatorio/${token}`
-
+      // A URL do relatório é gerada e criptografada pelo servidor — nunca mais no browser
       const res = await fetch("/api/diagnostico/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -426,11 +423,8 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
           nome: lead.nome, email: lead.email,
           telefone: lead.telefone, cpfCnpj: lead.cpf,
           atividade: a, sistemaGado: s,
-          linkDiagnostico,
           temEstruturaPropria: q.temEstruturaPropria,
           percentualArrendado: q.percentualArrendado,
-          arrendamentoValor: q.arrendamentoValor || undefined,
-          arrendamentoUnidade: q.arrendamentoValor ? q.arrendamentoUnidade : undefined,
           operacoesTerceirizadas: q.operacoesTerceirizadas,
           producaoMedia: q.producaoMedia || undefined,
           taxaLotacao: q.taxaLotacao || undefined,
@@ -454,6 +448,11 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
           clarezaCustos: q.clarezaCustos,
           baseDecisoes: q.baseDecisoes,
           reuniaoFechamento: q.reuniaoFechamento,
+          // B5 — necessário para criptografia completa no servidor
+          profissionais: q.profissionais,
+          satisfacaoProfissionais: q.satisfacaoProfissionais,
+          profissionaisAlinhados: q.profissionaisAlinhados,
+          sentimentoAlinhamento: q.sentimentoAlinhamento,
         }),
       })
 
@@ -462,7 +461,11 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
         return setErro("Erro ao enviar. Tente novamente.")
       }
 
-      router.push(`/diagnostico/obrigado?email=${encodeURIComponent(lead.email)}`)
+      const data = await res.json()
+      const relatorioUrl = data.relatorioUrl as string
+
+      // Redireciona direto ao relatório — o e-mail também contém o link
+      router.push(relatorioUrl || `/diagnostico/obrigado?email=${encodeURIComponent(lead.email)}`)
     } catch {
       setLoading(false)
       setErro("Erro de conexão. Tente novamente.")
