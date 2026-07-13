@@ -1054,7 +1054,7 @@ export function analisarB5(f: FormSnapshot, scores: Scores): { texto: string; re
 
   // ── Recomendações de coordenação para os que já existem ──────────────────
   if (profs.length >= 2 && alinhados === false)
-    recs.push("Organizar uma reunião anual com todos os assessores já contratados: resultado do ano, riscos identificados por área e estratégia alinhada para o próximo ciclo — a sinergia entre especialistas raramente acontece espontaneamente")
+    recs.push("Organizar reuniões a cada 4 meses com todos os assessores contratados: revisão dos resultados parciais, realinhamento de estratégias e identificação de riscos por área — a sinergia entre especialistas raramente acontece espontaneamente e precisa ser agendada")
 
   if (profs.length >= 2 && avgSat !== null && avgSat >= 7 && missingDef.length === 0)
     recs.push("Criar um painel de indicadores compartilhado com todos os assessores para que cada especialista trabalhe com a mesma referência de dados")
