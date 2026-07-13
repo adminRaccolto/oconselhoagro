@@ -35,8 +35,8 @@ interface QState {
   frustracaoSafraIdx: number | null; sacasPerdidas: string
   percentualCusteio: string; captacoes: string
   // B4
-  usaSoftwareGestao: string; sabeCustoPorUnidade: boolean | null
-  clarezaCustos: boolean | null; baseDecisoes: string; reuniaoFechamento: boolean | null
+  usaSoftwareGestao: string; sabeCustoPorUnidade: number | null
+  clarezaCustos: number | null; baseDecisoes: string; reuniaoFechamento: boolean | null
   // B5
   profissionais: string[]
   satisfacaoProfissionais: Record<string, number>
@@ -213,9 +213,9 @@ function getPerdaUnidade(a: Atividade) {
 }
 
 function getSacaLabel(a: Atividade) {
-  if (a === "gado" || a === "algodao") return "Sabe o custo de produção por arroba (@)?"
-  if (a === "cana") return "Sabe o custo de produção por tonelada de cana?"
-  return "Sabe o custo de produção por saca?"
+  if (a === "gado" || a === "algodao") return "Sabe quanto custa (em reais) produzir 1 arroba do seu produto?"
+  if (a === "cana") return "Sabe quanto custa (em reais) produzir 1 tonelada de cana?"
+  return "Sabe quanto custa (em reais) produzir 1 saca do seu produto?"
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
@@ -274,8 +274,8 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
     travaComercializacao: null, boaLeituraMercado: null,
     conversaoAlimentar: "", custoDietaArroba: "",
     frustracaoSafraIdx: null, sacasPerdidas: "", percentualCusteio: "", captacoes: "",
-    usaSoftwareGestao: "", sabeCustoPorUnidade: null,
-    clarezaCustos: null, baseDecisoes: "", reuniaoFechamento: null,
+    usaSoftwareGestao: "", sabeCustoPorUnidade: null as number | null,
+    clarezaCustos: null as number | null, baseDecisoes: "", reuniaoFechamento: null,
     profissionais: [], satisfacaoProfissionais: {},
     profissionaisAlinhados: null, sentimentoAlinhamento: "",
   })
@@ -814,17 +814,41 @@ export function QuestionarioForm({ leadId, lead }: { leadId: string; lead: LeadD
 
               <div>
                 <label className={labelCls}>{getSacaLabel(a)}</label>
-                <div className="flex gap-3">
-                  <BoolBtn valor={true}  atual={q.sabeCustoPorUnidade} onChange={v => set("sabeCustoPorUnidade", v)} />
-                  <BoolBtn valor={false} atual={q.sabeCustoPorUnidade} onChange={v => set("sabeCustoPorUnidade", v)} />
+                <div className="flex justify-between items-center mb-2 mt-3">
+                  <span className="text-xs text-navy/50">Grau de domínio</span>
+                  <span className="text-sm font-black font-heading text-navy w-6 text-right">
+                    {q.sabeCustoPorUnidade ?? "—"}
+                  </span>
+                </div>
+                <input
+                  type="range" min={0} max={10} step={1}
+                  value={q.sabeCustoPorUnidade ?? 0}
+                  onChange={e => set("sabeCustoPorUnidade", Number(e.target.value))}
+                  className="w-full accent-[#C9A227] cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-navy/30 mt-1">
+                  <span>0 — Não sei</span>
+                  <span>10 — Sei exatamente</span>
                 </div>
               </div>
 
               <div>
-                <label className={labelCls}>Tem clareza sobre todas as despesas da fazenda?</label>
-                <div className="flex gap-3">
-                  <BoolBtn valor={true}  atual={q.clarezaCustos} onChange={v => set("clarezaCustos", v)} />
-                  <BoolBtn valor={false} atual={q.clarezaCustos} onChange={v => set("clarezaCustos", v)} />
+                <label className={labelCls}>Tem clareza de todas as despesas envolvidas na fazenda?</label>
+                <div className="flex justify-between items-center mb-2 mt-3">
+                  <span className="text-xs text-navy/50">Grau de clareza</span>
+                  <span className="text-sm font-black font-heading text-navy w-6 text-right">
+                    {q.clarezaCustos ?? "—"}
+                  </span>
+                </div>
+                <input
+                  type="range" min={0} max={10} step={1}
+                  value={q.clarezaCustos ?? 0}
+                  onChange={e => set("clarezaCustos", Number(e.target.value))}
+                  className="w-full accent-[#C9A227] cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-navy/30 mt-1">
+                  <span>0 — Nenhuma</span>
+                  <span>10 — Total</span>
                 </div>
               </div>
 

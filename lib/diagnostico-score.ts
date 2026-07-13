@@ -24,8 +24,8 @@ export interface FormSnapshot {
   percentualCusteio: string
   captacoes: string
   usaSoftwareGestao: string
-  sabeCustoPorUnidade: boolean | null
-  clarezaCustos: boolean | null
+  sabeCustoPorUnidade: number | null  // escala 0-10; legacy: boolean (decodificado como 0 ou 10)
+  clarezaCustos: number | null        // escala 0-10; legacy: boolean (decodificado como 0 ou 10)
   baseDecisoes: string
   reuniaoFechamento: boolean | null
   // B5 — Ecossistema de Assessoria
@@ -49,6 +49,14 @@ export const PROF_LABELS: Record<string, string> = {
   mercado_fisico:     "Especialista de Mercado Físico",
   mercado_financeiro: "Assessoria de Mercado Financeiro",
   compras:            "Gestores de Compras",
+}
+
+// Converte escala 0-10 (ou boolean legado de URLs antigas) para número 0-10
+function sc10(v: number | null | undefined): number {
+  if (v === null || v === undefined) return 0
+  if ((v as unknown) === true)  return 10
+  if ((v as unknown) === false) return 0
+  return v
 }
 
 export function computeScores(f: FormSnapshot): Scores {
@@ -98,8 +106,8 @@ export function computeScores(f: FormSnapshot): Scores {
     utilizo_confio: 9, utilizo_sem_seguranca: 5, so_escritorio: 2, nao_utilizo: 0,
   }
   b4 += swScore[f.usaSoftwareGestao] ?? 0
-  if (f.sabeCustoPorUnidade) b4 += 5
-  if (f.clarezaCustos) b4 += 4
+  b4 += Math.round(sc10(f.sabeCustoPorUnidade) * 0.5)   // 0-10 → 0-5 pts
+  b4 += Math.round(sc10(f.clarezaCustos) * 0.4)         // 0-10 → 0-4 pts
   const baseScore: Record<string, number> = { dados: 5, ambos: 3, experiencia: 1 }
   b4 += baseScore[f.baseDecisoes] ?? 0
   if (f.reuniaoFechamento) b4 += 2
@@ -845,8 +853,12 @@ function gerarB3(f: FormSnapshot, b3: number): { texto: string; recomendacoes: s
 function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: string[] } {
   const a = f.atividade
   const sw = f.usaSoftwareGestao
-  const sabeC = f.sabeCustoPorUnidade
-  const clarezaC = f.clarezaCustos
+  const sabeCNota   = sc10(f.sabeCustoPorUnidade)
+  const clarezaCNota = sc10(f.clarezaCustos)
+  const sabeC    = sabeCNota >= 7    // domínio sólido do custo/unidade
+  const clarezaC = clarezaCNota >= 7 // clareza sólida sobre despesas
+  const sabeParcial   = sabeCNota >= 4
+  const clarezaParcial = clarezaCNota >= 4
   const base = f.baseDecisoes
   const reuniao = f.reuniaoFechamento
   const recs: string[] = []
@@ -881,30 +893,40 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
   }
 
   // 3. Perfil contraditório — tem software mas decide por experiência e sem clareza de custo
-  // (software bom + base=experiencia + (clarezaCustos=não OU !sabeC) → confiança falsa)
+  // (software bom + base=experiencia + (clarezaCustos<7 OU sabeC<7) → confiança falsa)
   if ((sw === "utilizo_confio" || sw === "utilizo_sem_seguranca") && base === "experiencia" && (!clarezaC || !sabeC)) {
-    const semClara = !clarezaC && !sabeC
-      ? "não tem clareza sobre todas as despesas nem conhece o custo por unidade produzida"
-      : !clarezaC
+    const semClara = clarezaCNota < 4 && sabeCNota < 4
+      ? "não tem clareza sobre as despesas nem domínio do custo por unidade produzida"
+      : clarezaCNota < 4
         ? "não tem clareza sobre todas as despesas da operação"
-        : "ainda não tem o custo por unidade produzida como referência de decisão"
+        : sabeParcial && !sabeC
+          ? `tem domínio parcial do custo por unidade (${sabeCNota}/10) — sabe a referência, mas ainda não a usa sistematicamente na hora de decidir`
+          : "ainda não tem o custo por unidade produzida como referência central de decisão"
     const texto = `A operação utiliza software de gestão, mas o dado ainda não chegou ao centro da decisão — as escolhas continuam sendo feitas principalmente pela experiência e intuição do produtor, que ${semClara}. Este é o perfil de "confiança parcial": o sistema existe, mas não é consultado na hora em que o produtor decide comprar insumo, vender produção ou contratar serviço.\n\nO risco é maior aqui do que em operações sem software: a percepção de que "tem sistema" reduz a urgência de mudança, enquanto as decisões continuam desconectadas dos dados que o sistema contém. A maturidade gerencial real começa quando o dado e a decisão estão no mesmo momento.`
-    recs.push(!sabeC
-      ? `Prioridade imediata: calcular o ${kpi} desta safra diretamente no software — este é o número que conecta o dado ao resultado e que torna qualquer outra análise gerencial possível`
-      : `Criar rotina mensal de leitura do relatório de ${kpi} e custo acumulado no software — não para analisar, mas para que o número esteja presente na próxima decisão de compra ou venda`)
-    recs.push(!clarezaC
+    recs.push(sabeCNota < 4
+      ? `Prioridade imediata: calcular o ${kpi} desta safra no software — este número conecta dado a resultado e torna qualquer análise gerencial possível`
+      : sabeParcial && !sabeC
+        ? `Elevar o domínio do custo por unidade de ${sabeCNota}/10 para referência de decisão: inserir o ${kpi} como pauta fixa em toda reunião de compra ou venda de produção`
+        : `Criar rotina mensal de leitura do relatório de ${kpi} no software — não para analisar, mas para que o número esteja presente na próxima decisão de compra ou venda`)
+    recs.push(clarezaCNota < 4
       ? "Mapear todas as despesas da fazenda por categoria no software — fixas (terra, depreciação, mão de obra) e variáveis (insumos, serviços, colheita) — e revisar mensalmente até ter clareza completa do fluxo"
-      : "Identificar 3 decisões recorrentes (compra de insumo, venda, contratação) e criar o protocolo de consultar o software antes de cada uma — pequeno ritual que conecta dado e decisão")
+      : clarezaParcial && !clarezaC
+        ? `Aprofundar a clareza de despesas (${clarezaCNota}/10): revisar mensalmente os centros de custo no software e identificar as 3 categorias com maior desvio em relação ao orçado`
+        : "Identificar 3 decisões recorrentes (compra de insumo, venda, contratação) e criar o protocolo de consultar o software antes de cada uma — pequeno ritual que conecta dado e decisão")
     recs.push(!reuniao
       ? "Implantar reunião de fechamento de safra: comparativo resultado real vs planejado, análise de desvios e metas para o próximo ciclo — o fechamento é o momento de confirmar se a intuição foi correta"
       : "Expandir o uso do software para planejamento: inserir o orçamento do próximo ciclo antes do plantio e acompanhar desvios mensalmente")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
-  // 4. Decisão por experiência pura — sem custo por unidade como referência
+  // 4. Decisão por experiência pura — custo/unidade abaixo do limiar sólido
   if (base === "experiencia" && !sabeC) {
-    const texto = `A operação funciona principalmente com base na experiência e intuição do produtor — modelo que funcionou bem em gerações anteriores mas que apresenta limitações crescentes à medida que escala, custos e volatilidade aumentam. Sem o custo por unidade produzida como referência, não é possível saber se uma decisão de compra, venda ou investimento foi boa ou ruim — só se o ano foi bom ou ruim.\n\nA intuição do produtor experiente captura padrões que o dado às vezes perde — mas o dado captura tendências e desvios que a intuição sistematicamente ignora. A combinação dos dois é o modelo mais robusto, e o ponto de entrada é calcular o ${kpi}.`
-    recs.push(`Prioridade imediata: calcular o ${kpi} desta safra — mesmo que seja a única mudança gerencial do ciclo atual, ter esse número muda a qualidade de todas as decisões seguintes`)
+    const texto = sabeParcial
+      ? `A operação funciona principalmente com base na experiência, com domínio parcial do custo por unidade (${sabeCNota}/10). O produtor tem noção do número, mas ainda não o usa como referência central nas decisões de compra, venda e investimento.\n\nO salto não é calcular — é ritualizar: incluir o ${kpi} na pauta de toda decisão relevante é o que transforma conhecimento parcial em vantagem competitiva acumulada.`
+      : `A operação funciona principalmente com base na experiência e intuição — modelo que funcionou bem em gerações anteriores mas que apresenta limitações crescentes à medida que escala, custos e volatilidade aumentam. Sem o custo por unidade produzida como referência sólida, não é possível avaliar se uma decisão de compra, venda ou investimento foi boa ou ruim — só se o ano foi bom ou ruim.\n\nA intuição do produtor experiente captura padrões que o dado às vezes perde — mas o dado captura tendências e desvios que a intuição sistematicamente ignora. A combinação dos dois é o modelo mais robusto, e o ponto de entrada é dominar o ${kpi}.`
+    recs.push(sabeParcial
+      ? `Elevar o domínio do ${kpi} de ${sabeCNota}/10 para referência de decisão: definir que toda compra de insumo acima de X reais e toda venda de produção seja consultada contra o custo/unidade atualizado`
+      : `Prioridade imediata: calcular o ${kpi} desta safra — mesmo que seja a única mudança gerencial do ciclo atual, ter esse número muda a qualidade de todas as decisões seguintes`)
     recs.push("Identificar 3 decisões recorrentes que dependem de intuição hoje (compra de insumo, venda, contratação) e criar a referência de dado mínima para cada uma — não precisa ser complexo, precisa ser consistente")
     recs.push(!reuniao
       ? "Implantar reunião de fechamento de safra: comparativo resultado real vs percepção — o fechamento mostra onde a intuição acertou e onde errou, e é o ponto de partida para a profissionalização gerencial"
@@ -924,13 +946,13 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
   // 6. Ausência de reunião de fechamento — com boa base em outros aspectos
   if (!reuniao) {
     const faltantes: string[] = []
-    if (!clarezaC) faltantes.push("clareza completa sobre as despesas da fazenda")
+    if (!clarezaC) faltantes.push(`clareza completa sobre as despesas da fazenda (${clarezaCNota}/10)`)
     if (base !== "dados") faltantes.push("decisões sistematicamente baseadas em dados")
     const faltaTexto = faltantes.length > 0 ? ` e ainda apresenta pontos de melhoria: ${faltantes.join(" e ")}` : ""
     const texto = `A gestão tem base sólida${faltaTexto ? faltaTexto : " — software confiável, custo por unidade e clareza de despesas"}, mas o ponto crítico é a ausência de reunião formal de fechamento de safra. Sem esse ritual, os aprendizados de cada ciclo — o que funcionou, o que custou mais, onde a margem escapou — ficam dispersos e a próxima safra começa sem diagnóstico da anterior.\n\nO fechamento de safra não é uma formalidade: é o momento onde a operação identifica se melhorou ou piorou em relação ao ciclo anterior e define quais ajustes fazer. Sem esse marco formal, cada safra recomeça do zero — mesmo com bons dados disponíveis.`
     recs.push("Implantar reunião de fechamento de safra com pauta estruturada: resultado real vs orçado, custo por unidade, margem por área e decisões para o próximo ciclo — 2–3 horas por ano com impacto direto nas safras seguintes")
     recs.push(`Criar um registro formal dos aprendizados de cada safra — problemas identificados, soluções testadas e resultados — referência permanente para o conselho e para o produtor`)
-    if (!clarezaC) recs.push("Mapear todas as despesas da fazenda por categoria no software até ter clareza completa do fluxo — fixas, variáveis, sazonais — e revisar mensalmente")
+    if (!clarezaC) recs.push(`Aprofundar a clareza de despesas (${clarezaCNota}/10): mapear todas as categorias no software — fixas, variáveis, sazonais — e revisar mensalmente até ter visão completa do fluxo`)
     else recs.push("Implantar orçamento de safra antes do plantio: metas de produtividade, custo máximo por unidade e preço mínimo de venda — base de comparação para o fechamento")
     return { texto, recomendacoes: fill3(recs, []) }
   }
@@ -942,8 +964,12 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
     medio: "A maturidade gerencial está em desenvolvimento. Avançar no uso de dados e na periodicidade das análises vai gerar ganhos crescentes de margem e previsibilidade.",
     fraco: "A gestão profissional é o maior gargalo atual. Implantar processos de controle e decisão baseada em dados é o que vai separar um negócio rural de um negócio estruturado.",
   }
-  if (!sabeC) recs.push(`Calcular o ${kpi} como indicador base de decisão`)
-  if (!clarezaC) recs.push("Mapear e categorizar todas as despesas da fazenda no software — fixas, variáveis e sazonais")
+  if (!sabeC) recs.push(sabeParcial
+    ? `Elevar o domínio do ${kpi} de ${sabeCNota}/10: incluir esse número em toda decisão de compra, venda e investimento`
+    : `Calcular o ${kpi} como indicador base de decisão — ponto de entrada para toda a gestão por dados`)
+  if (!clarezaC) recs.push(clarezaParcial
+    ? `Aprofundar a clareza de despesas (${clarezaCNota}/10): revisar mensalmente as categorias de custo no software até atingir visão completa`
+    : "Mapear e categorizar todas as despesas da fazenda no software — fixas, variáveis e sazonais")
   if (!reuniao) recs.push("Implantar reunião de fechamento de safra com análise comparativa meta × realizado")
   return {
     texto: textos[t],

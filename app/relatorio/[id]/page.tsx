@@ -212,6 +212,13 @@ function b3Kpis(f: FormSnapshot, score: number): Kpi[] {
   return [kpi1, kpi2, kpi3]
 }
 
+function sc10page(v: number | null | undefined): number {
+  if (v === null || v === undefined) return 0
+  if ((v as unknown) === true)  return 10
+  if ((v as unknown) === false) return 0
+  return v
+}
+
 function b4Kpis(f: FormSnapshot, score: number): Kpi[] {
   const pct = Math.round(score / 25 * 100)
   const col = scoreColor(pct)
@@ -224,20 +231,22 @@ function b4Kpis(f: FormSnapshot, score: number): Kpi[] {
   }
   const [swVal, swCol] = swMap[f.usaSoftwareGestao ?? ""] ?? ["—", "#aaa"]
 
-  const baseMap: Record<string, [string, string]> = {
-    dados:       ["Dados",      "#15803d"],
-    misto:       ["Misto",      "#d97706"],
-    experiencia: ["Intuição",   "#dc2626"],
-  }
-  const [baseVal, baseCol] = baseMap[f.baseDecisoes ?? ""] ?? ["—", "#aaa"]
+  const sabeCNota    = sc10page(f.sabeCustoPorUnidade)
+  const clarezaCNota = sc10page(f.clarezaCustos)
+  const kpiColor = (n: number) => n >= 7 ? "#15803d" : n >= 4 ? "#d97706" : "#dc2626"
 
   const kpi1: Kpi = { label: "Software de gestão", value: swVal, sub: "Controle operacional", color: swCol }
-  const kpi2: Kpi = { label: "Base de decisões", value: baseVal, sub: "Método de análise", color: baseCol }
+  const kpi2: Kpi = {
+    label: "Custo/unidade dominado",
+    value: `${sabeCNota}/10`,
+    sub: sabeCNota >= 7 ? "Domínio sólido" : sabeCNota >= 4 ? "Domínio parcial" : "Não dominado",
+    color: kpiColor(sabeCNota),
+  }
   const kpi3: Kpi = {
-    label: "Reunião de fechamento",
-    value: f.reuniaoFechamento ? "Realiza" : "Não realiza",
-    sub: "Controle de resultado",
-    color: f.reuniaoFechamento ? "#15803d" : "#dc2626",
+    label: "Clareza de despesas",
+    value: `${clarezaCNota}/10`,
+    sub: clarezaCNota >= 7 ? "Visão completa" : clarezaCNota >= 4 ? "Clareza parcial" : "Sem clareza",
+    color: kpiColor(clarezaCNota),
   }
 
   void col
