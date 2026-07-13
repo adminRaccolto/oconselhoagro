@@ -135,8 +135,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Omit email from MentoraSys payload — their system sends an automatic email on lead creation
-  // and we can't disable that behavior on their side.
   const payload: Record<string, unknown> = {
     nome,
     telefone: telefoneOrig ?? celular,
@@ -148,62 +146,33 @@ export async function POST(req: NextRequest) {
     linkDiagnostico: link,
   }
 
-  // Registra ou atualiza lead no MentoraSys — não bloqueante
-  ;(async () => {
-    try {
-      // Tenta atualizar lead existente pelo email (evita duplicatas)
-      if (email) {
-        const patchRes = await fetch(`${baseUrl}/api/crm/lead/update`, {
-          method: "PATCH",
-          headers,
-          body: JSON.stringify({ email, ...payload }),
-        })
-        if (patchRes.ok) {
-          console.log("[diagnostico/submit] Lead atualizado no MentoraSys")
-          return
-        }
-        // 404 = lead não existe ainda; outros erros: loga mas tenta criar
-        if (patchRes.status !== 404) {
-          const err = await patchRes.text().catch(() => "")
-          console.warn("[diagnostico/submit] MentoraSys PATCH warning:", patchRes.status, err)
-        }
-      }
+  // Executa MentoraSys e e-mail em paralelo — ambos aguardados para garantir execução em serverless
+  await Promise.allSettled([
+    // Registra/atualiza diagnóstico no MentoraSys — sempre chama /api/diagnostico-lead
+    // para garantir que a tag "Diagnostico" seja marcada.
+    // Inclui email no payload para que o MentoraSys faça dedup internamente por email.
+    fetch(`${baseUrl}/api/diagnostico-lead`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ ...payload, email }),
+    }).then(async res => {
+      if (!res.ok) console.error("[diagnostico/submit] MentoraSys error:", res.status, await res.text().catch(() => ""))
+      else console.log("[diagnostico/submit] Lead registrado/atualizado no MentoraSys")
+    }).catch(err => console.error("[diagnostico/submit] MentoraSys conexão:", err)),
 
-      // Lead não existe: cria novo (sem email para não disparar e-mail automático do MentoraSys)
-      const postRes = await fetch(`${baseUrl}/api/diagnostico-lead`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-      })
-      if (!postRes.ok) {
-        const err = await postRes.text().catch(() => "")
-        console.error("[diagnostico/submit] MentoraSys create error:", postRes.status, err)
-      } else {
-        console.log("[diagnostico/submit] Lead criado no MentoraSys")
-      }
-    } catch (err) {
-      console.error("[diagnostico/submit] MentoraSys conexão:", err)
-    }
-  })()
-
-  // Envia e-mail com o link do relatório
-  if (email && linkDiagnostico) {
-    try {
-      const emailResult = await resend.emails.send({
-        from: FROM,
-        to: email,
-        subject: `${nome.split(" ")[0]}, seu diagnóstico está pronto — O Conselho Agro`,
-        html: emailHtml(nome, link),
-      })
-      if (emailResult.error) {
-        console.error("[diagnostico/submit] Resend error:", emailResult.error)
-      } else {
-        console.log("[diagnostico/submit] Email enviado:", emailResult.data?.id)
-      }
-    } catch (err) {
-      console.error("[diagnostico/submit] Resend conexão:", err)
-    }
-  }
+    // Envia e-mail com link do relatório
+    email && linkDiagnostico
+      ? resend.emails.send({
+          from: FROM,
+          to: email,
+          subject: `${nome.split(" ")[0]}, seu diagnóstico está pronto — O Conselho Agro`,
+          html: emailHtml(nome, link),
+        }).then(result => {
+          if (result.error) console.error("[diagnostico/submit] Resend error:", result.error)
+          else console.log("[diagnostico/submit] Email enviado:", result.data?.id)
+        }).catch(err => console.error("[diagnostico/submit] Resend conexão:", err))
+      : Promise.resolve(),
+  ])
 
   return NextResponse.json({ ok: true }, { status: 201 })
 }
