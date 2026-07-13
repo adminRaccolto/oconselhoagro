@@ -1,3 +1,4 @@
+import React from "react"
 import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -60,7 +61,7 @@ function arrenSc(pct: number): number {
 type Kpi = { label: string; value: string; sub: string; color: string }
 
 // ── KPIs por bloco ───────────────────────────────────────────────────────────
-function b1Kpis(f: FormSnapshot, score: number): Kpi[] {
+function b1Kpis(f: FormSnapshot, score: number, isFree = false): Kpi[] {
   const prod  = parseProd(f)
   const arren = f.percentualArrendado ?? 0
   const ativ  = f.atividade ?? ""
@@ -76,13 +77,15 @@ function b1Kpis(f: FormSnapshot, score: number): Kpi[] {
   const cfg = bmMap[ativ]
 
   const kpi1: Kpi = cfg && prod != null
-    ? { label: "Produção média", value: `${prod} ${cfg.unit}`, sub: `Benchmark: ${cfg.bm} ${cfg.unit}`, color: col }
+    ? { label: "Produção média", value: `${prod} ${cfg.unit}`, sub: isFree ? scoreLabelShort(pct) : `Referência: ${cfg.bm} ${cfg.unit}`, color: col }
     : { label: "Produção média", value: "—", sub: "Dado não informado", color: "#aaa" }
 
   const delta = cfg && prod != null ? prod - cfg.bm : null
-  const kpi2: Kpi = delta != null
-    ? { label: "vs Benchmark", value: (delta >= 0 ? "+" : "") + delta.toFixed(1) + (cfg ? ` ${cfg.unit}` : ""), sub: delta >= 0 ? "Acima da referência" : "Abaixo da referência", color: delta >= 0 ? "#15803d" : "#dc2626" }
-    : { label: "vs Benchmark", value: "—", sub: "—", color: "#aaa" }
+  const kpi2: Kpi = isFree
+    ? { label: "Score Operação", value: `${pct}%`, sub: scoreLabelShort(pct), color: col }
+    : delta != null
+      ? { label: "vs Referência", value: (delta >= 0 ? "+" : "") + delta.toFixed(1) + ` ${cfg!.unit}`, sub: delta >= 0 ? "Acima da referência" : "Abaixo da referência", color: delta >= 0 ? "#15803d" : "#dc2626" }
+      : { label: "vs Referência", value: "—", sub: "—", color: "#aaa" }
 
   const kpi3: Kpi = arren === 0
     ? { label: "Área arrendada", value: "0%", sub: "Terra 100% própria", color: "#15803d" }
@@ -91,7 +94,7 @@ function b1Kpis(f: FormSnapshot, score: number): Kpi[] {
   return [kpi1, kpi2, kpi3]
 }
 
-function b2Kpis(f: FormSnapshot, score: number): Kpi[] {
+function b2Kpis(f: FormSnapshot, score: number, isFree = false): Kpi[] {
   const ativ  = f.atividade ?? ""
   const ci    = custoMid(f.custoInsumos ?? "")
   const prod  = parseProd(f)
@@ -102,14 +105,14 @@ function b2Kpis(f: FormSnapshot, score: number): Kpi[] {
   // Labour cost estimate
   const labourSc = hpt >= 400 ? 1.0 : hpt >= 300 ? 1.5 : hpt >= 200 ? 2.1 : hpt >= 150 ? 3.0 : 4.0
 
-  // Total ops cost (excl. insumos) — benchmark depends on activity
+  // Total ops cost (excl. insumos)
   const arrenCost = arrenSc(f.percentualArrendado ?? 0)
   const fuelCost  = 1.8
   const storCost  = f.temEstruturaPropria ? 1.2 : 2.5
   const maintCost = 2.8
   const admCost   = 3.5
   const totalOps  = arrenCost + labourSc + fuelCost + storCost + maintCost + admCost
-  const bmOps     = 14.1  // soja benchmark operational costs excl. insumos
+  const bmOps     = 14.1
 
   const unitMap: Record<string, string> = {
     soja: "sc/ha", milho: "sc/ha", algodao: "@/ha", cana: "TCH/ha", gado: "@/UA", outro: "un",
@@ -119,7 +122,7 @@ function b2Kpis(f: FormSnapshot, score: number): Kpi[] {
   const kpi1: Kpi = { label: "Insumos / Defensivos", value: `${ci.toFixed(1)} ${unit}`, sub: pctReceita, color: col }
 
   const opsDelta = totalOps - bmOps
-  const kpi2: Kpi = { label: "Total Custos Op.", value: `${totalOps.toFixed(1)} ${unit}`, sub: `${opsDelta <= 0 ? "" : "+"}${opsDelta.toFixed(1)} vs benchmark`, color: opsDelta <= 0 ? "#15803d" : "#d97706" }
+  const kpi2: Kpi = { label: "Total Custos Op.", value: `${totalOps.toFixed(1)} ${unit}`, sub: isFree ? "Estrutura operacional" : `${opsDelta <= 0 ? "" : "+"}${opsDelta.toFixed(1)} vs referência`, color: opsDelta <= 0 ? "#15803d" : "#d97706" }
 
   const hptLabel = hpt >= 300 ? `≥ 300 ha/funcionário` : hpt >= 150 ? `${hpt} ha/funcionário` : `< 150 ha/funcionário`
   const kpi3: Kpi = { label: "Mão de obra", value: `${labourSc.toFixed(1)} ${unit}`, sub: hptLabel, color: hpt >= 250 ? "#15803d" : hpt >= 150 ? "#d97706" : "#dc2626" }
@@ -128,13 +131,64 @@ function b2Kpis(f: FormSnapshot, score: number): Kpi[] {
 }
 
 function b3Kpis(f: FormSnapshot, score: number): Kpi[] {
-  const pct = Math.round(score / 25 * 100)
-  const col = scoreColor(pct)
+  const pct  = Math.round(score / 25 * 100)
+  const ativ = f.atividade ?? ""
+  const prod = parseProd(f)
 
-  const frustMap = ["Nunca", "Raramente", "Às vezes", "Frequentemente"]
-  const frustLabel = frustMap[f.frustracaoSafraIdx ?? 0] ?? "—"
-  const frustCol = (f.frustracaoSafraIdx ?? 0) <= 1 ? "#15803d" : (f.frustracaoSafraIdx ?? 0) === 2 ? "#d97706" : "#dc2626"
+  // Recalculate costs (same logic as b2Kpis)
+  const ci      = custoMid(f.custoInsumos ?? "")
+  const hpt     = f.hectaresPorTrabalhador ?? 200
+  const arren   = arrenSc(f.percentualArrendado ?? 0)
+  const labour  = hpt >= 400 ? 1.0 : hpt >= 300 ? 1.5 : hpt >= 200 ? 2.1 : hpt >= 150 ? 3.0 : 4.0
+  const fuel    = 1.8
+  const stor    = f.temEstruturaPropria ? 1.2 : 2.5
+  const maint   = 2.8
+  const adm     = 3.5
+  const totalOps  = arren + labour + fuel + stor + maint + adm
+  const totalCusto = ci + totalOps
 
+  const unitMap: Record<string, string> = {
+    soja: "sc/ha", milho: "sc/ha", algodao: "@/ha", cana: "TCH/ha", gado: "@/UA",
+  }
+  const unit = unitMap[ativ] ?? "un"
+
+  // Custo financeiro estimado (taxa Pronamp ~8,5% aa sobre % custeado)
+  const custeioRateMap: Record<string, number> = {
+    nao_utilizo: 0, "25": 0.25, "26_50": 0.375, "51_75": 0.625, "76_100": 0.875,
+  }
+  const custeioRate = custeioRateMap[f.percentualCusteio ?? ""] ?? 0
+  const finCost = +(totalCusto * custeioRate * 0.085).toFixed(1)
+
+  const hasFinancials = prod != null && ativ !== "outro" && unit !== "un"
+
+  if (hasFinancials) {
+    const lo = +(prod! - totalCusto).toFixed(1)
+    const ll = +(prod! - totalCusto - finCost).toFixed(1)
+    const loColor = lo >= 15 ? "#15803d" : lo >= 5 ? "#d97706" : "#dc2626"
+    const llColor = ll >= 10 ? "#15803d" : ll >= 0 ? "#d97706" : "#dc2626"
+
+    const kpi1: Kpi = {
+      label: "Custo Total/ha",
+      value: `${totalCusto.toFixed(1)} ${unit}`,
+      sub: "Insumos + Operacional",
+      color: scoreColor(pct),
+    }
+    const kpi2: Kpi = {
+      label: "L.O. estimado",
+      value: `${lo >= 0 ? "+" : ""}${lo.toFixed(1)} ${unit}`,
+      sub: lo >= 0 ? "Margem operacional positiva" : "Margem operacional negativa",
+      color: loColor,
+    }
+    const kpi3: Kpi = {
+      label: "L.L. projetado",
+      value: `${ll >= 0 ? "+" : ""}${ll.toFixed(1)} ${unit}`,
+      sub: custeioRate > 0 ? `após custo fin. (~${finCost.toFixed(1)} ${unit})` : "sem custo financeiro",
+      color: llColor,
+    }
+    return [kpi1, kpi2, kpi3]
+  }
+
+  // Fallback para atividades sem produção quantificada
   const custeioMap: Record<string, [string, string]> = {
     nao_utilizo: ["Não utiliza", "#15803d"],
     "25":        ["≤ 25%",       "#15803d"],
@@ -143,6 +197,9 @@ function b3Kpis(f: FormSnapshot, score: number): Kpi[] {
     "76_100":    ["76–100%",     "#dc2626"],
   }
   const [custeioVal, custeioCol] = custeioMap[f.percentualCusteio ?? ""] ?? ["—", "#aaa"]
+  const frustMap = ["Nunca", "Raramente", "Às vezes", "Frequentemente"]
+  const frustLabel = frustMap[f.frustracaoSafraIdx ?? 0] ?? "—"
+  const frustCol = (f.frustracaoSafraIdx ?? 0) <= 1 ? "#15803d" : (f.frustracaoSafraIdx ?? 0) === 2 ? "#d97706" : "#dc2626"
 
   const kpi1: Kpi = {
     label: "Trava comercialização",
@@ -152,8 +209,6 @@ function b3Kpis(f: FormSnapshot, score: number): Kpi[] {
   }
   const kpi2: Kpi = { label: "Custeio bancário", value: custeioVal, sub: "Dependência de crédito", color: custeioCol }
   const kpi3: Kpi = { label: "Frustração de safra", value: frustLabel, sub: "Últimos 3 anos", color: frustCol }
-
-  void col
   return [kpi1, kpi2, kpi3]
 }
 
@@ -245,8 +300,8 @@ function RadarLight({ b1, b2, b3, b4 }: { b1: number; b2: number; b3: number; b4
   )
 }
 
-// ── B1 Chart: Produção vs Benchmark ───────────────────────────────────────────
-function B1Chart({ form, score }: { form: FormSnapshot; score: number }) {
+// ── B1 Chart: Produção ────────────────────────────────────────────────────────
+function B1Chart({ form, score, isFree = false }: { form: FormSnapshot; score: number; isFree?: boolean }) {
   const prod = parseProd(form)
   const ativ = form.atividade ?? ""
   const col  = scoreColor(score / 25 * 100)
@@ -278,17 +333,21 @@ function B1Chart({ form, score }: { form: FormSnapshot; score: number }) {
             <div style={{ height: "100%", width: `${userPct}%`, background: col, borderRadius: 6 }} />
           </div>
         </div>
-        <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-            <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)" }}>Benchmark</span>
-            <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)", fontFamily: "Arial, sans-serif" }}>{c.bm}</span>
+        {!isFree && (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+              <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)" }}>Referência</span>
+              <span style={{ fontSize: 12, color: "rgba(13,39,68,0.4)", fontFamily: "Arial, sans-serif" }}>{c.bm}</span>
+            </div>
+            <div style={{ height: 12, borderRadius: 6, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${bmPct}%`, background: "rgba(13,39,68,0.15)", borderRadius: 6 }} />
+            </div>
           </div>
-          <div style={{ height: 12, borderRadius: 6, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${bmPct}%`, background: "rgba(13,39,68,0.15)", borderRadius: 6 }} />
-          </div>
-        </div>
+        )}
       </div>
-      <p style={{ fontSize: 10, color: "rgba(13,39,68,0.35)", marginTop: 10, fontStyle: "italic" }}>{c.bmLabel}</p>
+      {!isFree && (
+        <p style={{ fontSize: 10, color: "rgba(13,39,68,0.35)", marginTop: 10, fontStyle: "italic" }}>{c.bmLabel}</p>
+      )}
     </div>
   )
 }
@@ -434,14 +493,23 @@ function B4Chart({ form }: { form: FormSnapshot }) {
   )
 }
 
+// ── helpers ───────────────────────────────────────────────────────────────────
+function primeiroParagrafo(texto: string): string {
+  const i = texto.indexOf('\n\n')
+  if (i !== -1 && i < 350) return texto.slice(0, i)
+  const sentences = texto.split(/(?<=\.)\s+/)
+  return sentences.slice(0, 2).join(' ')
+}
+
 // ── BlocoCard (KPI row + 2-col body) ──────────────────────────────────────────
 function BlocoCard({
-  numero, titulo, score, texto, recomendacoes, chart, kpis,
+  numero, titulo, score, texto, recomendacoes, chart, kpis, free = false,
 }: {
   numero: number; titulo: string; score: number
   texto: string; recomendacoes: string[]
   chart?: React.ReactNode
   kpis: Kpi[]
+  free?: boolean
 }) {
   const pct = Math.round(score / 25 * 100)
   const col = scoreColor(pct)
@@ -519,30 +587,51 @@ function BlocoCard({
         <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
           <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
 
-          <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
-            {texto.replace(/\\n/g, "\n")}
-          </p>
-
-          <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
-            <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
-              Recomendações prioritárias
-            </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {recomendacoes.map((rec, i) => (
-                <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                  <div style={{
-                    width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 9, fontWeight: 900,
-                    background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
-                  }}>
-                    {i + 1}
-                  </div>
-                  <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
+          {free ? (
+            <>
+              <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+                {texto.replace(/\\n/g, "\n")}
+              </p>
+              <div style={{
+                borderRadius: 12, border: "1.5px dashed rgba(201,162,39,0.45)",
+                padding: "18px 20px", background: "rgba(201,162,39,0.05)",
+                display: "flex", alignItems: "center", gap: 14,
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a227" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}>
+                  <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <p style={{ fontSize: 13, color: "rgba(13,39,68,0.6)", margin: 0, lineHeight: 1.5 }}>
+                  <strong style={{ color: "rgba(13,39,68,0.8)" }}>{recomendacoes.length} recomendações prioritárias</strong> disponíveis no relatório completo
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+                {texto.replace(/\\n/g, "\n")}
+              </p>
+              <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
+                <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
+                  Recomendações prioritárias
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {recomendacoes.map((rec, i) => (
+                    <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                      <div style={{
+                        width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        fontSize: 9, fontWeight: 900,
+                        background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
+                      }}>
+                        {i + 1}
+                      </div>
+                      <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -551,12 +640,13 @@ function BlocoCard({
 
 // ── Ecossistema Card (B5) ─────────────────────────────────────────────────────
 function EcossistemaCard({
-  form, score, texto, recomendacoes,
+  form, score, texto, recomendacoes, free = false,
 }: {
   form: FormSnapshot
   score: number
   texto: string
   recomendacoes: string[]
+  free?: boolean
 }) {
   const profs  = form.profissionais ?? []
   const sat    = form.satisfacaoProfissionais ?? {}
@@ -612,63 +702,114 @@ function EcossistemaCard({
       </div>
 
       {/* Body */}
-      <div style={{ background: "white", display: "flex", flexWrap: "wrap", gap: 0 }}>
-        {/* Left — professional map */}
-        <div style={{ flex: "0 0 260px", minWidth: 0, padding: "20px 20px 20px 24px", borderRight: "1px solid rgba(13,39,68,0.06)" }}>
-          <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
-            Profissionais contratados
-          </p>
-          {profs.length === 0 ? (
-            <p style={{ fontSize: 13, color: "rgba(13,39,68,0.4)", lineHeight: 1.6, fontStyle: "italic" }}>Nenhum profissional informado.</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {profs.map(id => {
-                const s = sat[id] ?? 5
-                const barColor = s >= 7 ? "#15803d" : s >= 5 ? "#d97706" : "#dc2626"
-                return (
-                  <div key={id}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: 11, color: "rgba(13,39,68,0.7)" }}>{PROF_LABELS[id]}</span>
-                      <span style={{ fontSize: 11, fontWeight: 900, color: barColor, fontFamily: "Arial, sans-serif" }}>{s}/10</span>
-                    </div>
-                    <div style={{ height: 6, borderRadius: 3, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: `${s * 10}%`, background: barColor, borderRadius: 3 }} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Right — analysis + recs */}
-        <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
-          <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
-          <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
-            {texto.replace(/\\n/g, "\n")}
-          </p>
-          <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
-            <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
-              Recomendações prioritárias
+      {free ? (
+        <div style={{ background: "white", display: "flex", flexWrap: "wrap", gap: 0 }}>
+          {/* Left — professional map (igual ao completo) */}
+          <div style={{ flex: "0 0 260px", minWidth: 0, padding: "20px 20px 20px 24px", borderRight: "1px solid rgba(13,39,68,0.06)" }}>
+            <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
+              Profissionais contratados
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {recomendacoes.map((rec, i) => (
-                <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                  <div style={{
-                    width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 9, fontWeight: 900,
-                    background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
-                  }}>
-                    {i + 1}
-                  </div>
-                  <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
-                </div>
-              ))}
+            {profs.length === 0 ? (
+              <p style={{ fontSize: 13, color: "rgba(13,39,68,0.4)", lineHeight: 1.6, fontStyle: "italic" }}>Nenhum profissional informado.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {profs.map(id => {
+                  const s = sat[id] ?? 5
+                  const barColor = s >= 7 ? "#15803d" : s >= 5 ? "#d97706" : "#dc2626"
+                  return (
+                    <div key={id}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                        <span style={{ fontSize: 11, color: "rgba(13,39,68,0.7)" }}>{PROF_LABELS[id]}</span>
+                        <span style={{ fontSize: 11, fontWeight: 900, color: barColor, fontFamily: "Arial, sans-serif" }}>{s}/10</span>
+                      </div>
+                      <div style={{ height: 6, borderRadius: 3, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${s * 10}%`, background: barColor, borderRadius: 3 }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+          {/* Right — análise completa + recs bloqueadas */}
+          <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
+            <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+            <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+              {texto.replace(/\\n/g, "\n")}
+            </p>
+            <div style={{
+              borderRadius: 12, border: "1.5px dashed rgba(201,162,39,0.45)",
+              padding: "18px 20px", background: "rgba(201,162,39,0.05)",
+              display: "flex", alignItems: "center", gap: 14,
+            }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a227" strokeWidth="2" strokeLinecap="round" style={{ flexShrink: 0 }}>
+                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <p style={{ fontSize: 13, color: "rgba(13,39,68,0.6)", margin: 0, lineHeight: 1.5 }}>
+                <strong style={{ color: "rgba(13,39,68,0.8)" }}>{recomendacoes.length} recomendações prioritárias</strong> disponíveis no relatório completo
+              </p>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div style={{ background: "white", display: "flex", flexWrap: "wrap", gap: 0 }}>
+          {/* Left — professional map */}
+          <div style={{ flex: "0 0 260px", minWidth: 0, padding: "20px 20px 20px 24px", borderRight: "1px solid rgba(13,39,68,0.06)" }}>
+            <p style={{ fontSize: 10, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(13,39,68,0.38)", marginBottom: 14, fontFamily: "Arial, sans-serif" }}>
+              Profissionais contratados
+            </p>
+            {profs.length === 0 ? (
+              <p style={{ fontSize: 13, color: "rgba(13,39,68,0.4)", lineHeight: 1.6, fontStyle: "italic" }}>Nenhum profissional informado.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {profs.map(id => {
+                  const s = sat[id] ?? 5
+                  const barColor = s >= 7 ? "#15803d" : s >= 5 ? "#d97706" : "#dc2626"
+                  return (
+                    <div key={id}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                        <span style={{ fontSize: 11, color: "rgba(13,39,68,0.7)" }}>{PROF_LABELS[id]}</span>
+                        <span style={{ fontSize: 11, fontWeight: 900, color: barColor, fontFamily: "Arial, sans-serif" }}>{s}/10</span>
+                      </div>
+                      <div style={{ height: 6, borderRadius: 3, background: "rgba(13,39,68,0.07)", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${s * 10}%`, background: barColor, borderRadius: 3 }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right — analysis + recs */}
+          <div style={{ flex: "1 1 260px", minWidth: 0, padding: "20px 24px" }}>
+            <div style={{ height: 2, borderRadius: 2, marginBottom: 16, background: `linear-gradient(90deg, ${col} 0%, transparent 100%)`, opacity: 0.3 }} />
+            <p style={{ fontSize: 13.5, color: "rgba(13,39,68,0.75)", lineHeight: 1.85, marginBottom: 20, whiteSpace: "pre-line" }}>
+              {texto.replace(/\\n/g, "\n")}
+            </p>
+            <div style={{ borderTop: "1px solid rgba(13,39,68,0.06)", paddingTop: 16 }}>
+              <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>
+                Recomendações prioritárias
+              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {recomendacoes.map((rec, i) => (
+                  <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                    <div style={{
+                      width: 20, height: 20, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 9, fontWeight: 900,
+                      background: "#c9a22718", border: "1px solid #c9a22740", color: "#c9a227",
+                    }}>
+                      {i + 1}
+                    </div>
+                    <p style={{ fontSize: 13, color: "rgba(13,39,68,0.8)", lineHeight: 1.55 }}>{rec}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -676,10 +817,15 @@ function EcossistemaCard({
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default async function RelatorioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { id } = await params
+  const sp = await searchParams
+  const isFree = sp.free === "1"
+
   const form = decodeRelatorio(id)
   if (!form) notFound()
 
@@ -693,8 +839,8 @@ export default async function RelatorioPage({
   const b4ana = analisarB4(form as FormSnapshot, scores.b4)
   const b5ana = analisarB5(form as FormSnapshot, scores)
 
-  const k1 = b1Kpis(form as FormSnapshot, scores.b1)
-  const k2 = b2Kpis(form as FormSnapshot, scores.b2)
+  const k1 = b1Kpis(form as FormSnapshot, scores.b1, isFree)
+  const k2 = b2Kpis(form as FormSnapshot, scores.b2, isFree)
   const k3 = b3Kpis(form as FormSnapshot, scores.b3)
   const k4 = b4Kpis(form as FormSnapshot, scores.b4)
 
@@ -706,6 +852,23 @@ export default async function RelatorioPage({
 
   return (
     <div style={{ minHeight: "100vh", background: "#eef2f7" }}>
+
+      {/* ── Cabeçalho impressão ── */}
+      <div className="hidden print:flex" style={{
+        background: "#0d2744",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
+        padding: "14px 28px",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 16,
+      }}>
+        <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={160} height={36} style={{ height: 36, width: "auto" }} />
+        <div style={{ textAlign: "right" }}>
+          <p style={{ color: "rgba(255,255,255,0.9)", fontSize: 12, fontFamily: "Arial, sans-serif" }}>WhatsApp: (65) 99649-3240</p>
+          <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 11, fontFamily: "Arial, sans-serif" }}>oconselhoagro.com.br</p>
+        </div>
+      </div>
 
       {/* ── Nav ── */}
       <div className="print:hidden" style={{
@@ -723,13 +886,8 @@ export default async function RelatorioPage({
       </div>
 
       {/* ── Hero ── */}
-      <div style={{ background: "#0d2744" }}>
+      <div style={{ background: "#0d2744", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" } as React.CSSProperties}>
         <div style={{ maxWidth: 900, margin: "0 auto", padding: "36px 20px 28px" }}>
-
-          <div className="hidden print:flex" style={{ alignItems: "center", marginBottom: 28 }}>
-            <Image src="/logos/oconselhoagro_br.png" alt="O Conselho Agro" width={140} height={30} style={{ height: 28, width: "auto" }} />
-            <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 12, marginLeft: "auto" }}>{dataCapt}</span>
-          </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 28, alignItems: "center" }}>
             <div style={{ flex: "1 1 260px", minWidth: 0 }}>
@@ -782,23 +940,54 @@ export default async function RelatorioPage({
       {/* ── Body ── */}
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px" }}>
 
-        {/* CTA topo */}
-        <div className="print:hidden" style={{ marginBottom: 24, borderRadius: 16, border: "1px solid rgba(201,162,39,0.2)", background: "rgba(255,255,255,0.85)", overflow: "hidden" }}>
-          <div style={{ padding: "16px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-            <div style={{ flex: 1, minWidth: 200 }}>
-              <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
-              <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.</p>
+        {/* Banner: versão gratuita ou CTA topo */}
+        {isFree ? (
+          <div className="print:hidden" style={{
+            marginBottom: 24, borderRadius: 16,
+            background: "linear-gradient(135deg, #0d2744 0%, #0f3550 100%)",
+            border: "1px solid rgba(201,162,39,0.3)", overflow: "hidden",
+          }}>
+            <div style={{ padding: "18px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 4, fontFamily: "Arial, sans-serif" }}>
+                  Versão gratuita
+                </p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "white", marginBottom: 4 }}>
+                  Você está vendo uma prévia do diagnóstico
+                </p>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", lineHeight: 1.5, margin: 0 }}>
+                  O relatório completo inclui análise textual por bloco · {(b1ana.recomendacoes.length + b2ana.recomendacoes.length + b3ana.recomendacoes.length + b4ana.recomendacoes.length + b5ana.recomendacoes.length)}+ recomendações personalizadas · mapeamento do ecossistema de assessoria
+                </p>
+              </div>
+              <Link href={`/relatorio/${id}`} style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
+                fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase",
+                textDecoration: "none", flexShrink: 0, whiteSpace: "nowrap",
+              }}>
+                Ver relatório completo
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </Link>
             </div>
-            <Link href={`/apresentacao/${id}`} style={{
-              display: "inline-flex", alignItems: "center", gap: 8,
-              padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
-              fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", textDecoration: "none", flexShrink: 0,
-            }}>
-              Me inscrever
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-            </Link>
           </div>
-        </div>
+        ) : (
+          <div className="print:hidden" style={{ marginBottom: 24, borderRadius: 16, border: "1px solid rgba(201,162,39,0.2)", background: "rgba(255,255,255,0.85)", overflow: "hidden" }}>
+            <div style={{ padding: "16px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
+                <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.</p>
+              </div>
+              <Link href={`/apresentacao/${id}`} style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
+                fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", textDecoration: "none", flexShrink: 0,
+              }}>
+                Me inscrever
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </Link>
+            </div>
+          </div>
+        )}
 
         {/* Intro + Radar */}
         <div style={{
@@ -831,25 +1020,25 @@ export default async function RelatorioPage({
           <BlocoCard
             numero={1} titulo="Operação & Produção"
             score={scores.b1} texto={b1ana.texto} recomendacoes={b1ana.recomendacoes}
-            kpis={k1}
-            chart={<B1Chart form={form as FormSnapshot} score={scores.b1} />}
+            kpis={k1} free={isFree}
+            chart={<B1Chart form={form as FormSnapshot} score={scores.b1} isFree={isFree} />}
           />
           <BlocoCard
             numero={2} titulo="Custos & Comercialização"
             score={scores.b2} texto={b2ana.texto} recomendacoes={b2ana.recomendacoes}
-            kpis={k2}
+            kpis={k2} free={isFree}
             chart={<B2CostChart form={form as FormSnapshot} />}
           />
           <BlocoCard
             numero={3} titulo="Saúde Financeira"
             score={scores.b3} texto={b3ana.texto} recomendacoes={b3ana.recomendacoes}
-            kpis={k3}
+            kpis={k3} free={isFree}
             chart={<B3Chart form={form as FormSnapshot} />}
           />
           <BlocoCard
             numero={4} titulo="Maturidade Gerencial"
             score={scores.b4} texto={b4ana.texto} recomendacoes={b4ana.recomendacoes}
-            kpis={k4}
+            kpis={k4} free={isFree}
             chart={<B4Chart form={form as FormSnapshot} />}
           />
           <EcossistemaCard
@@ -857,6 +1046,7 @@ export default async function RelatorioPage({
             score={scores.b5}
             texto={b5ana.texto}
             recomendacoes={b5ana.recomendacoes}
+            free={isFree}
           />
         </div>
 
@@ -865,28 +1055,60 @@ export default async function RelatorioPage({
           marginTop: 32, borderRadius: 16, background: "#0d2744",
           textAlign: "center", padding: "40px 32px",
         }}>
-          <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
-          <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
-            O Conselho Agro foi criado para resolver exatamente isso
-          </h2>
-          <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
-            Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional.
-          </p>
-          <Link href={`/apresentacao/${id}`} style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
-            fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
-            textDecoration: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
-          }}>
-            Me inscrever no Conselho Agro
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-          </Link>
+          {isFree ? (
+            <>
+              <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>Relatório completo</p>
+              <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
+                Você viu os números. Agora veja o que fazer com eles.
+              </h2>
+              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 440, margin: "0 auto 28px", lineHeight: 1.65 }}>
+                O relatório completo inclui a análise textual de cada bloco, {b1ana.recomendacoes.length + b2ana.recomendacoes.length + b3ana.recomendacoes.length + b4ana.recomendacoes.length}+ recomendações prioritárias e o mapeamento do seu ecossistema de assessoria — com cruzamento entre seus profissionais e seus pontos fracos.
+              </p>
+              <Link href={`/relatorio/${id}`} style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
+                fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
+                textDecoration: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+              }}>
+                Ver relatório completo
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </Link>
+            </>
+          ) : (
+            <>
+              <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
+              <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
+                O Conselho Agro foi criado para resolver exatamente isso
+              </h2>
+              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
+                Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional.
+              </p>
+              <Link href={`/apresentacao/${id}`} style={{
+                display: "inline-flex", alignItems: "center", gap: 8,
+                padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
+                fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
+                textDecoration: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
+              }}>
+                Me inscrever no Conselho Agro
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Rodapé impressão */}
-        <div className="hidden print:flex" style={{ alignItems: "center", justifyContent: "space-between", paddingTop: 28, borderTop: "1px solid rgba(13,39,68,0.1)", marginTop: 28 }}>
-          <p style={{ color: "rgba(13,39,68,0.35)", fontSize: 12 }}>O Conselho Agro · Diagnóstico de Posicionamento Gerencial · {dataFormatada}</p>
-          <p style={{ color: "rgba(13,39,68,0.35)", fontSize: 12 }}>oconselhoagro.com.br</p>
+        <div className="hidden print:flex" style={{ alignItems: "center", justifyContent: "space-between", gap: 16, paddingTop: 20, borderTop: "1px solid rgba(13,39,68,0.1)", marginTop: 28 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <Image src="/logos/logo-raccolto.svg" alt="Raccolto" width={80} height={24} style={{ height: 24, width: "auto", opacity: 0.7 }} />
+            <div style={{ width: 1, height: 28, background: "rgba(13,39,68,0.12)" }} />
+            <div>
+              <p style={{ color: "rgba(13,39,68,0.5)", fontSize: 11, fontFamily: "Arial, sans-serif" }}>@raccolto_gestao</p>
+              <p style={{ color: "rgba(13,39,68,0.5)", fontSize: 11, fontFamily: "Arial, sans-serif" }}>contato@raccolto.com.br</p>
+            </div>
+          </div>
+          <p style={{ color: "rgba(13,39,68,0.3)", fontSize: 11, textAlign: "right", fontFamily: "Arial, sans-serif" }}>
+            O Conselho Agro · Diagnóstico Gerencial · {dataFormatada}
+          </p>
         </div>
       </div>
     </div>

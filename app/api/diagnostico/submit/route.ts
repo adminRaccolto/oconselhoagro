@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Resend } from "resend"
+import { decodeRelatorio } from "@/lib/diagnostico-codec"
+import { computeScores } from "@/lib/diagnostico-score"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = process.env.RESEND_FROM ?? "O Conselho Agro <no-reply@raccolto.com.br>"
@@ -108,6 +110,31 @@ export async function POST(req: NextRequest) {
   const email: string = emailBody ?? ""
   const link: string = linkDiagnostico ?? `${appBase}/diagnostico`
 
+  // Decodifica o snapshot do link para calcular scores reais
+  let scoreTotal: number | undefined
+  let nivel: string | undefined
+  let scoreB1: number | undefined, scoreB2: number | undefined
+  let scoreB3: number | undefined, scoreB4: number | undefined, scoreB5: number | undefined
+  let formFields: Record<string, unknown> = {}
+
+  if (linkDiagnostico) {
+    const token = (linkDiagnostico as string).split("/").pop()
+    if (token) {
+      const form = decodeRelatorio(token)
+      if (form) {
+        const scores = computeScores(form)
+        scoreTotal = scores.total
+        nivel = scores.nivel
+        scoreB1 = scores.b1; scoreB2 = scores.b2
+        scoreB3 = scores.b3; scoreB4 = scores.b4; scoreB5 = scores.b5
+        // Campos do questionário (sem email — MentoraSys dispara e-mail automático na criação)
+        const { email: _e, ...rest } = form as unknown as Record<string, unknown>
+        void _e
+        formFields = rest
+      }
+    }
+  }
+
   // Omit email from MentoraSys payload — their system sends an automatic email on lead creation
   // and we can't disable that behavior on their side.
   const payload: Record<string, unknown> = {
@@ -116,19 +143,48 @@ export async function POST(req: NextRequest) {
     atividade,
     ...(sistemaGado ? { sistemaGado } : {}),
     ...(cpfCnpj     ? { cpfCnpj }     : {}),
+    ...(scoreTotal !== undefined ? { scoreTotal, nivel, scoreB1, scoreB2, scoreB3, scoreB4, scoreB5 } : {}),
+    ...formFields,
+    linkDiagnostico: link,
   }
 
-  // Registra lead no MentoraSys — não bloqueante: falha não impede o usuário de ver o relatório
-  fetch(`${baseUrl}/api/diagnostico-lead`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  })
-    .then(res => {
-      if (!res.ok) res.text().then(err => console.error("[diagnostico/submit] MentoraSys error:", res.status, err))
-      else console.log("[diagnostico/submit] Lead registrado no MentoraSys")
-    })
-    .catch(err => console.error("[diagnostico/submit] MentoraSys conexão:", err))
+  // Registra ou atualiza lead no MentoraSys — não bloqueante
+  ;(async () => {
+    try {
+      // Tenta atualizar lead existente pelo email (evita duplicatas)
+      if (email) {
+        const patchRes = await fetch(`${baseUrl}/api/crm/lead/update`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ email, ...payload }),
+        })
+        if (patchRes.ok) {
+          console.log("[diagnostico/submit] Lead atualizado no MentoraSys")
+          return
+        }
+        // 404 = lead não existe ainda; outros erros: loga mas tenta criar
+        if (patchRes.status !== 404) {
+          const err = await patchRes.text().catch(() => "")
+          console.warn("[diagnostico/submit] MentoraSys PATCH warning:", patchRes.status, err)
+        }
+      }
+
+      // Lead não existe: cria novo (sem email para não disparar e-mail automático do MentoraSys)
+      const postRes = await fetch(`${baseUrl}/api/diagnostico-lead`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      })
+      if (!postRes.ok) {
+        const err = await postRes.text().catch(() => "")
+        console.error("[diagnostico/submit] MentoraSys create error:", postRes.status, err)
+      } else {
+        console.log("[diagnostico/submit] Lead criado no MentoraSys")
+      }
+    } catch (err) {
+      console.error("[diagnostico/submit] MentoraSys conexão:", err)
+    }
+  })()
 
   // Envia e-mail com o link do relatório
   if (email && linkDiagnostico) {

@@ -780,11 +780,19 @@ function gerarB3(f: FormSnapshot, b3: number): { texto: string; recomendacoes: s
   }
   const ctxCusteio = nomeCusteio[a] ?? "custeio bancário"
 
-  if (frustIdx === 0 && (custeio === "nao_utilizo" || custeio === "25") && capt === "nao_precisei") {
-    const texto = `A saúde financeira desta operação é robusta: sem frustração de safra nos últimos 3 anos, ${custeio === "nao_utilizo" ? "zero dependência de " + ctxCusteio : "baixa dependência (≤25%) de " + ctxCusteio} e sem crescimento de captações. Esta combinação é o estado ideal de resiliência financeira no agronegócio — a operação tem capacidade de absorver choques sem recorrer a crédito emergencial.\n\nOperar com capital predominantemente próprio em ${a === "algodao" ? "uma cultura de altíssimo investimento por hectare como o algodão" : a === "gado" ? "pecuária de ciclo longo" : "grãos"} demonstra disciplina de caixa construída ao longo de múltiplas safras. Esse colchão financeiro é o que torna possível tomar decisões estratégicas de longo prazo sem pressão de curto prazo.`
+  if (frustIdx <= 1 && (custeio === "nao_utilizo" || custeio === "25") && capt === "nao_precisei") {
+    const frustStr = frustIdx === 0
+      ? "sem nenhuma frustração de safra nos últimos 3 anos"
+      : "com apenas um evento de frustração de safra nos últimos 3 anos — dentro do risco normal do setor"
+    const custeioStr = custeio === "nao_utilizo"
+      ? "zero dependência de " + ctxCusteio
+      : "baixa dependência (≤25%) de " + ctxCusteio
+    const texto = `A saúde financeira desta operação é robusta: ${frustStr}, ${custeioStr} e sem crescimento de captações. Esta combinação é o estado ideal de resiliência financeira no agronegócio — a operação tem capacidade de absorver choques sem recorrer a crédito emergencial.\n\nOperar com capital predominantemente próprio em ${a === "algodao" ? "uma cultura de altíssimo investimento por hectare como o algodão" : a === "gado" ? "pecuária de ciclo longo" : "grãos"} demonstra disciplina de caixa construída ao longo de múltiplas safras. Esse colchão financeiro é o que torna possível tomar decisões estratégicas de longo prazo sem pressão de curto prazo.`
     recs.push("Formalizar a reserva de liquidez como política: manter caixa equivalente a 20–30% do custeio anual protege contra frustração de safra sem recorrer a crédito emergencial")
     recs.push("Avaliar investimentos com ROI calculado — com saúde financeira sólida, é o momento ideal para investimentos de longo prazo (terra, infraestrutura, tecnologia)")
-    recs.push(a === "cana" ? "Negociar adiantamento de ATR com a usina para projetos de reforma — com saúde financeira sólida, as condições de crédito são as mais favoráveis" : "Avaliar substituição parcial de custeio bancário por capital próprio de safra anterior — cada ponto percentual a menos de custeio reduz o custo financeiro em 0,3–0,5 sc/ha")
+    recs.push(frustIdx >= 1
+      ? "Contratar seguro agrícola para os próximos ciclos — o histórico de frustração, mesmo que raro, justifica o custo do prêmio frente ao risco de captação emergencial"
+      : a === "cana" ? "Negociar adiantamento de ATR com a usina para projetos de reforma — com saúde financeira sólida, as condições de crédito são as mais favoráveis" : "Avaliar substituição parcial de custeio bancário por capital próprio de safra anterior — cada ponto percentual a menos de custeio reduz o custo financeiro em 0,3–0,5 sc/ha")
     return { texto, recomendacoes: fill3(recs, []) }
   }
 
@@ -950,10 +958,9 @@ function gerarB4(f: FormSnapshot, b4: number): { texto: string; recomendacoes: s
 // ── Bloco 5 — Ecossistema de Assessoria ──────────────────────────────────────
 
 export function analisarB5(f: FormSnapshot, scores: Scores): { texto: string; recomendacoes: string[] } {
-  const profs   = f.profissionais ?? []
-  const sat     = f.satisfacaoProfissionais ?? {}
+  const profs      = f.profissionais ?? []
+  const sat        = f.satisfacaoProfissionais ?? {}
   const alinhados  = f.profissionaisAlinhados
-  const sentimento = f.sentimentoAlinhamento ?? ""
   const recs: string[] = []
 
   const tem = (p: string) => profs.includes(p)
@@ -961,81 +968,121 @@ export function analisarB5(f: FormSnapshot, scores: Scores): { texto: string; re
     ? profs.reduce((sum, p) => sum + (sat[p] ?? 5), 0) / profs.length
     : null
 
-  // Cruzamentos com blocos anteriores
-  const gaps: string[] = []
-  if (!tem("agronomo") && scores.b1 < 15)
-    gaps.push("A pontuação baixa em Operação está diretamente ligada à ausência de Consultor Agronômico — sem acompanhamento técnico contínuo, as decisões de manejo ficam subotimizadas")
-  if (!tem("mercado_fisico") && !tem("mercado_financeiro") && scores.b2 < 15)
-    gaps.push("A exposição comercial do Bloco 2 reflete a falta de especialistas de mercado — sem quem proteja preço e receita, a margem fica exposta ao acaso")
-  if (!tem("contabil") && !tem("gestor_financeiro") && scores.b3 < 15)
-    gaps.push("A fragilidade financeira do Bloco 3 está associada à ausência de profissionais especializados em resultado e caixa")
-  if (!tem("gestor_financeiro") && scores.b4 < 15)
-    gaps.push("As decisões por intuição identificadas no Bloco 4 são típicas de operações sem um gestor financeiro e estratégico que traga método e dados ao processo")
-  if (tem("juridico") && (sat["juridico"] ?? 10) < 5 && scores.b3 < 15)
-    gaps.push("Você conta com Assessoria Jurídica mas com satisfação baixa — em operações com fragilidade financeira, a qualidade do suporte jurídico impacta diretamente nas renegociações e proteção de receita")
+  // ── Cada profissional ausente gera recomendação com benefício ────────────
+  // priority = score do bloco mais impactado (menor = mais urgente)
+  const missingDef: Array<{ label: string; priority: number; rec: string }> = []
 
-  const gapTexto = gaps.length > 0
-    ? "\n\n" + gaps.join(". ") + "."
-    : ""
+  if (!tem("agronomo"))
+    missingDef.push({
+      label: "Consultor Agronômico",
+      priority: scores.b1,
+      rec: "Contratar um Consultor Agronômico: é quem transforma produtividade em meta gerenciável. Identifica talhões de baixo desempenho, ajusta o protocolo de manejo safra a safra e reduz custo de insumos sem abrir mão de resultado — impacto direto em Operação e eficiência de compras",
+    })
 
-  // Caso 1: nenhum profissional
-  if (profs.length === 0) {
-    recs.push("Priorizar a contratação de um Consultor Agronômico e de uma Assessoria Contábil como base — são os dois pilares mais críticos para qualquer operação rural de médio porte")
-    recs.push("Avaliar junto ao conselho quais as 3 decisões de maior impacto financeiro que você toma sozinho — e identificar qual profissional entregaria valor imediato em cada uma")
-    recs.push("Definir um orçamento anual para assessoria externa — o custo de um bom ecossistema é fracionário comparado ao custo de uma decisão tomada sem suporte adequado")
-    return {
-      texto: `Sua operação não conta com nenhum dos sete profissionais avaliados no ecossistema externo. Cada decisão de gestão, comercialização, planejamento financeiro e questão jurídica recai integralmente sobre você — sem suporte especializado, sem segunda opinião.\n\nEste é o modelo mais comum no agronegócio e o que concentra o maior risco na figura do produtor. Nenhum profissional pode ser excelente em todas as áreas que uma operação rural exige ao mesmo tempo.${gapTexto}`,
-      recomendacoes: recs,
-    }
-  }
+  if (!tem("mercado_fisico"))
+    missingDef.push({
+      label: "Especialista de Mercado Físico",
+      priority: scores.b2,
+      rec: "Incluir um Especialista de Mercado Físico: é o profissional que define o timing de venda, estrutura trava de preço antes do plantio e transforma a comercialização de aposta em estratégia com margem protegida — sem ele, o produtor vende no pior momento porque não tem quem avise qual é o melhor",
+    })
 
-  // Caso 2: tem profissionais, satisfação média baixa
-  if (avgSat !== null && avgSat < 5) {
-    const baixos = profs.filter(p => (sat[p] ?? 10) < 5).map(p => PROF_LABELS[p] ?? p)
-    recs.push("Revisitar o papel de cada profissional com satisfação abaixo de 6/10 — avaliar se o problema é de expectativa, escopo ou entrega, e definir prazo para melhoria ou substituição")
-    recs.push("Estruturar uma pauta de entregas esperadas com cada assessor: o que entrega, em que frequência e com que indicador de qualidade — clareza de escopo resolve metade dos casos de insatisfação")
-    if (alinhados === false) recs.push("Promover ao menos uma reunião anual com todos os assessores juntos — profissionais que nunca se conheceram raramente trabalham de forma sinérgica")
-    return {
-      texto: `Você conta com ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema, mas a satisfação média de ${avgSat.toFixed(1)}/10 indica que a maioria não está entregando o nível esperado.${baixos.length > 0 ? ` As menores avaliações são de: ${baixos.join(", ")}.` : ""}\n\nTer profissionais que não entregam pode ser pior do que não tê-los: gera custo sem retorno e cria a falsa percepção de que o problema já está sendo tratado.${gapTexto}`,
-      recomendacoes: recs,
-    }
-  }
+  if (!tem("mercado_financeiro"))
+    missingDef.push({
+      label: "Assessoria de Mercado Financeiro",
+      priority: scores.b2 + 1,
+      rec: "Avaliar Assessoria de Mercado Financeiro: permite usar hedge (NDF, opções, futuros) para fixar preço antes da semeadura e proteger a margem da operação independentemente da variação do mercado — especialmente crítico em operações com alto custo fixo de arrendamento",
+    })
 
-  // Caso 3: cobertura boa, satisfação razoável, mas NUNCA sentaram juntos
-  if (profs.length >= 2 && alinhados === false) {
-    recs.push("Organizar uma reunião anual com todos os assessores: pauta única — resultado do ano, riscos identificados por cada área e estratégia alinhada para o próximo ciclo")
-    recs.push("Criar um resumo executivo mensal da operação (1 página) e compartilhar com todos os assessores — o dado que cada um acessa aumenta a qualidade do que cada um entrega")
-    recs.push("Identificar 2–3 decisões do próximo ciclo que se beneficiariam de mais de um especialista e convocá-los juntos — a sinergia raramente acontece espontaneamente, precisa ser promovida")
-    return {
-      texto: `Você tem ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema — mas eles nunca alinharam estratégias entre si. Cada um resolve a sua parte sem ver o todo: o contador não sabe o que o agrônomo recomendou, o jurídico não conhece a estrutura financeira, o gestor de mercado trabalha sem considerar o custo operacional.\n\nEste é o modelo mais comum no agronegócio — e o que mais desperdiça potencial. São profissionais competentes operando em silos, enquanto você permanece como o único elo entre todos. O valor mais raro não é ter os especialistas certos: é fazê-los trabalhar juntos.${gapTexto}`,
-      recomendacoes: recs,
-    }
-  }
+  if (!tem("compras"))
+    missingDef.push({
+      label: "Gestores de Compras",
+      priority: scores.b2 + 2,
+      rec: "Estruturar Gestão de Compras especializada: timing de aquisição de insumos, negociação em escala e gestão de fornecedores são a diferença entre pagar preço de mercado e ter custo estruturalmente competitivo — cada ponto percentual de desconto em insumos vai direto para a margem",
+    })
 
-  // Caso 4: ecossistema completo, já sentaram juntos
-  if (profs.length >= 4 && alinhados === true && (avgSat === null || avgSat >= 7)) {
-    recs.push("Formalizar reuniões de alinhamento ao menos duas vezes por ano — com pauta estruturada: resultado do período, ajustes de estratégia e metas para o próximo ciclo")
+  if (!tem("gestor_financeiro"))
+    missingDef.push({
+      label: "Gestor Financeiro e Estratégico",
+      priority: scores.b4,
+      rec: "Incorporar um Gestor Financeiro e Estratégico: é quem transforma o fluxo de caixa de intuição em ferramenta de gestão. Planeja a necessidade de custeio por safra, avalia o retorno real de cada investimento e traz o dado para o centro da decisão — o impacto direto é na Maturidade Gerencial",
+    })
+
+  if (!tem("contabil"))
+    missingDef.push({
+      label: "Assessoria Contábil",
+      priority: scores.b3,
+      rec: "Contratar Assessoria Contábil com experiência rural: apuração de custo real por saca, controle de resultado por safra e planejamento tributário são o piso da profissionalização financeira — sem esse número, o produtor não sabe se lucrou de verdade ou apenas girou capital",
+    })
+
+  if (!tem("juridico"))
+    missingDef.push({
+      label: "Assessoria Jurídica",
+      priority: scores.b3 + 2,
+      rec: "Incluir Assessoria Jurídica no ecossistema: protege contratos de arrendamento (cláusulas de revisão, indexação), estrutura sucessão patrimonial e blinda a operação de passivos trabalhistas e fundiários — quando materializados em escala, consomem anos de resultado acumulado",
+    })
+
+  // Ordena do mais urgente ao menos urgente
+  missingDef.sort((a, b) => a.priority - b.priority)
+  const missingLabels = missingDef.map(m => m.label)
+  missingDef.forEach(m => recs.push(m.rec))
+
+  // ── Recomendações de coordenação para os que já existem ──────────────────
+  if (profs.length >= 2 && alinhados === false)
+    recs.push("Organizar uma reunião anual com todos os assessores já contratados: resultado do ano, riscos identificados por área e estratégia alinhada para o próximo ciclo — a sinergia entre especialistas raramente acontece espontaneamente")
+
+  if (profs.length >= 2 && avgSat !== null && avgSat >= 7 && missingDef.length === 0)
     recs.push("Criar um painel de indicadores compartilhado com todos os assessores para que cada especialista trabalhe com a mesma referência de dados")
-    recs.push("Avaliar sinergias não exploradas entre os assessores — financeiro e contábil juntos identificam oportunidades que nenhum dos dois vê sozinho")
-    return {
-      texto: `Você tem um dos ecossistemas mais completos: ${profs.length} profissionais, satisfação ${avgSat !== null ? `média de ${avgSat.toFixed(1)}/10` : "positiva"}, e já passaram pela experiência de alinhar estratégias juntos. Este é o ponto de partida de uma operação genuinamente profissionalizada.\n\nO diferencial daqui para frente não é mais encontrar os profissionais certos — você já os tem. É criar o ritual regular de alinhamento: reuniões de resultado, revisões de estratégia, e um espaço onde cada especialista conhece o que o outro está fazendo.${gapTexto}`,
-      recomendacoes: recs,
-    }
+
+  // Garante ao menos 3 recomendações
+  if (recs.length < 3)
+    recs.push("Definir um orçamento anual para assessoria externa — o custo de um ecossistema completo é fracionário comparado ao custo de uma decisão de grande porte tomada sem o especialista certo")
+  if (recs.length < 3)
+    recs.push("Avaliar o ecossistema de assessoria anualmente — as necessidades mudam com o crescimento da operação; o profissional essencial hoje pode não ser o mesmo de daqui a 3 anos")
+
+  // ── Texto de análise ──────────────────────────────────────────────────────
+  let texto: string
+
+  if (profs.length === 0) {
+    // Zero profissionais
+    texto = `Sua operação não conta com nenhum dos sete profissionais avaliados. Cada decisão de manejo, comercialização, planejamento financeiro, compliance jurídico e estratégia recai integralmente sobre você — sem suporte especializado, sem segunda opinião, sem quem conheça os números da fazenda além de você mesmo.\n\nOperações que crescem sem construir esse ecossistema chegam a um teto: o produtor vira gargalo das próprias decisões. O risco não é apenas de erro técnico — é o custo de oportunidade de cada escolha feita sem o especialista que poderia ter apontado o caminho mais eficiente.`
+
+  } else if (missingDef.length > 0) {
+    // Tem alguns, faltam outros
+    const temStr  = profs.map(p => PROF_LABELS[p] ?? p).join(", ")
+    const faltStr = missingLabels.join(", ")
+
+    // Cruzamentos com B1–B4
+    const crossRefs: string[] = []
+    if (!tem("agronomo") && scores.b1 < 15)
+      crossRefs.push(`a pontuação de Operação (${scores.b1}/25) reflete a falta de acompanhamento técnico agronômico contínuo`)
+    if (!tem("mercado_fisico") && !tem("mercado_financeiro") && scores.b2 < 15)
+      crossRefs.push(`a exposição comercial de Custos & Comercialização (${scores.b2}/25) está diretamente ligada à ausência de especialistas de mercado`)
+    if (!tem("contabil") && !tem("gestor_financeiro") && scores.b3 < 15)
+      crossRefs.push(`a fragilidade de Saúde Financeira (${scores.b3}/25) está associada à falta de profissionais especializados em resultado e caixa`)
+    if (!tem("gestor_financeiro") && scores.b4 < 15)
+      crossRefs.push(`as decisões por intuição de Maturidade Gerencial (${scores.b4}/25) são o sintoma típico de uma operação sem gestor financeiro e estratégico`)
+    if (tem("juridico") && (sat["juridico"] ?? 10) < 5 && scores.b3 < 15)
+      crossRefs.push(`você tem Assessoria Jurídica, mas a satisfação baixa (${sat["juridico"] ?? "?"}/10) impacta a proteção contratual e patrimonial`)
+
+    const crossStr = crossRefs.length > 0
+      ? `\n\nOs impactos já aparecem no diagnóstico: ${crossRefs.join("; ")}.`
+      : ""
+
+    const satIntro = avgSat !== null && avgSat >= 7
+      ? `Os ${profs.length} profissional${profs.length > 1 ? "is" : ""} que você tem — ${temStr} — entregam bem (satisfação média ${avgSat.toFixed(1)}/10).`
+      : `Você já conta com ${profs.length} profissional${profs.length > 1 ? "is" : ""}: ${temStr}.`
+
+    texto = `${satIntro} Mas faltam ainda: ${faltStr}.\n\nUm ecossistema de assessoria completo não é custo — é alavanca. Cada pilar protege uma frente diferente da operação: o agronômico protege a produtividade, o comercial protege a receita, o financeiro protege o caixa e a decisão, o jurídico protege o patrimônio, o de compras protege o custo. Quando algum desses pilares está ausente, o risco entra pela porta que ficou aberta.${crossStr}`
+
+  } else {
+    // Ecossistema completo
+    const satStr = avgSat !== null ? `satisfação média de ${avgSat.toFixed(1)}/10` : "boa cobertura"
+    texto = `Você tem um dos ecossistemas mais completos avaliados: todos os sete profissionais contratados, com ${satStr}. Este é o ponto de partida de uma operação genuinamente profissionalizada — cada frente da operação tem um especialista responsável.\n\nO diferencial daqui para frente não é mais encontrar os profissionais certos: você já os tem. É fazer com que eles trabalhem de forma integrada — com a mesma referência de dados, alinhados nos mesmos objetivos e convocados juntos nas decisões que envolvem mais de uma área.`
+    if (alinhados === false)
+      texto += " Mas você ainda não os sentou juntos — e esse é o próximo passo mais importante."
   }
 
-  // Caso default
-  const t = avgSat !== null && avgSat >= 7 ? "forte" : avgSat !== null && avgSat >= 5 ? "medio" : "fraco"
-  const textos = {
-    forte: `Você tem ${profs.length} profissional${profs.length > 1 ? "is" : ""} no ecossistema com satisfação acima da média. O próximo passo é garantir que esse time trabalhe de forma integrada — alinhando estratégias em torno dos mesmos objetivos.`,
-    medio: `Você conta com ${profs.length} profissional${profs.length > 1 ? "is" : ""} de suporte, mas há espaço para melhorar a qualidade das entregas ou ampliar a cobertura. Cada especialista agregado com clareza de escopo reduz o risco de decisão isolada.`,
-    fraco:  `Sua operação ainda ancora principalmente em você mesmo para as grandes decisões. Construir um ecossistema de suporte especializado é o que separa uma operação gerenciável de uma escalável.`,
-  }
-  recs.push("Mapear as 5 decisões de maior impacto do próximo ciclo e identificar qual especialista poderia agregar valor em cada uma")
-  recs.push("Definir um orçamento anual para assessoria externa — o custo de uma decisão errada em escala é sempre maior que o custo preventivo do especialista certo")
-  recs.push(alinhados === false
-    ? "Promover ao menos uma reunião de alinhamento anual com todos os assessores — a sinergia entre áreas raramente acontece espontaneamente"
-    : "Avaliar gaps de cobertura: financeiro, agronômico, jurídico e comercial são as quatro áreas críticas para qualquer operação rural")
-  return { texto: textos[t] + gapTexto, recomendacoes: recs }
+  return { texto, recomendacoes: recs }
 }
 
 // ── Exports públicos ─────────────────────────────────────────────────────────
