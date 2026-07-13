@@ -173,17 +173,46 @@ export async function POST(req: NextRequest) {
 
   // Executa MentoraSys e e-mail em paralelo — ambos aguardados para garantir execução em serverless
   await Promise.allSettled([
-    // Registra/atualiza diagnóstico no MentoraSys — sempre chama /api/diagnostico-lead
-    // para garantir que a tag "Diagnostico" seja marcada.
-    // Inclui email no payload para que o MentoraSys faça dedup internamente por email.
-    fetch(`${baseUrl}/api/diagnostico-lead`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ ...payload, email }),
-    }).then(async res => {
-      if (!res.ok) console.error("[diagnostico/submit] MentoraSys error:", res.status, await res.text().catch(() => ""))
-      else console.log("[diagnostico/submit] Lead registrado/atualizado no MentoraSys")
-    }).catch(err => console.error("[diagnostico/submit] MentoraSys conexão:", err)),
+    // Move o lead existente para a etapa "Diagnostico" via PATCH (sem duplicar).
+    // Se 404 (lead não existe ainda), cria via POST como fallback.
+    (async () => {
+      const diagnosticoPayload = {
+        ...payload,
+        email,
+        etapa: "Diagnostico",
+        tags: ["Diagnostico"],
+      }
+
+      const patchRes = await fetch(`${baseUrl}/api/crm/lead/update`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify(diagnosticoPayload),
+      }).catch(() => null)
+
+      if (patchRes?.ok) {
+        console.log("[diagnostico/submit] Lead movido para etapa Diagnostico no MentoraSys")
+        return
+      }
+
+      if (patchRes && patchRes.status !== 404) {
+        const err = await patchRes.text().catch(() => "")
+        console.warn("[diagnostico/submit] MentoraSys PATCH warning:", patchRes.status, err)
+      }
+
+      // Fallback: lead não existe → cria incluindo ambas as tags
+      const postRes = await fetch(`${baseUrl}/api/diagnostico-lead`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ ...diagnosticoPayload, tags: ["O Conselho Agro", "Diagnostico"] }),
+      }).catch(() => null)
+
+      if (!postRes?.ok) {
+        const err = await postRes?.text().catch(() => "")
+        console.error("[diagnostico/submit] MentoraSys create error:", postRes?.status, err)
+      } else {
+        console.log("[diagnostico/submit] Lead criado na etapa Diagnostico no MentoraSys")
+      }
+    })(),
 
     // Envia e-mail com link do relatório
     email && link
