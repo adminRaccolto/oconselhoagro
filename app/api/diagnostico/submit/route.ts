@@ -3,6 +3,7 @@ import { Resend } from "resend"
 import { encryptSnapshot } from "@/lib/diagnostico-crypto"
 import { computeScores } from "@/lib/diagnostico-score"
 import type { FormSnapshot } from "@/lib/diagnostico-score"
+import { createShortLink } from "@/lib/short-link"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = process.env.RESEND_FROM ?? "O Conselho Agro <no-reply@raccolto.com.br>"
@@ -180,9 +181,12 @@ export async function POST(req: NextRequest) {
 
   // Gera URL criptografada no servidor — PII nunca fica exposta na URL
   let link: string
+  let shareUrl: string
   try {
     const token = encryptSnapshot(snapshot)
     link = `${appBase}/relatorio/${token}`
+    const shortId = await createShortLink(token).catch(() => null)
+    shareUrl = shortId ? `${appBase}/r/${shortId}` : link
   } catch (err) {
     console.error("[diagnostico/submit] Falha ao criptografar snapshot:", err)
     return NextResponse.json({ error: "Erro interno ao gerar relatório." }, { status: 500 })
@@ -251,12 +255,12 @@ export async function POST(req: NextRequest) {
     })(),
 
     // Envia e-mail com link do relatório
-    email && link
+    email && shareUrl
       ? resend.emails.send({
           from: FROM,
           to: email,
           subject: `${nome.split(" ")[0]}, seu diagnóstico está pronto — O Conselho Agro`,
-          html: emailHtml(nome, link),
+          html: emailHtml(nome, shareUrl),
         }).then(result => {
           if (result.error) console.error("[diagnostico/submit] Resend error:", result.error)
           else console.log("[diagnostico/submit] Email enviado:", result.data?.id)
@@ -264,8 +268,8 @@ export async function POST(req: NextRequest) {
       : Promise.resolve(),
 
     // Envia link do diagnóstico via WhatsApp (Evolution API)
-    telefone && link
-      ? sendWhatsApp(telefone, nome, link).catch(err => console.error("[diagnostico/submit] WhatsApp conexão:", err))
+    telefone && shareUrl
+      ? sendWhatsApp(telefone, nome, shareUrl).catch(err => console.error("[diagnostico/submit] WhatsApp conexão:", err))
       : Promise.resolve(),
   ])
 
