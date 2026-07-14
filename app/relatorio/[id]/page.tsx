@@ -22,9 +22,10 @@ const SISTEMA_LABEL: Record<string, string> = {
 }
 
 function nivelConfig(nivel: string) {
-  if (nivel === "BOM")   return { color: "#15803d", bg: "#15803d18", border: "#15803d50", label: "Bom"    }
-  if (nivel === "MÉDIO") return { color: "#d97706", bg: "#d9770618", border: "#d9770650", label: "Médio"  }
-  return                        { color: "#dc2626", bg: "#dc262618", border: "#dc262650", label: "Atenção" }
+  if (nivel === "EXCELENTE") return { color: "#0369a1", bg: "#0369a118", border: "#0369a150", label: "Excelente" }
+  if (nivel === "BOM")       return { color: "#15803d", bg: "#15803d18", border: "#15803d50", label: "Bom"       }
+  if (nivel === "MÉDIO")     return { color: "#d97706", bg: "#d9770618", border: "#d9770650", label: "Médio"     }
+  return                            { color: "#dc2626", bg: "#dc262618", border: "#dc262650", label: "Atenção"   }
 }
 
 function scoreColor(pct: number) {
@@ -1011,7 +1012,9 @@ export default async function RelatorioPage({
               estrutura operacional, gestão de custos e comercialização, saúde financeira e maturidade gerencial.
               Seu resultado{" "}
               <strong style={{ color: nc.color }}>Nível {nc.label} ({scores.total}/100)</strong> indica{" "}
-              {nivel === "BOM"
+              {nivel === "EXCELENTE"
+                ? "uma operação no topo da maturidade gerencial do agronegócio brasileiro. O próximo nível é escalar resultados com inteligência coletiva e visão estratégica de longo prazo."
+                : nivel === "BOM"
                 ? "uma operação bem estruturada, com pontos de excelência que podem ser escalados com apoio especializado."
                 : nivel === "MÉDIO"
                 ? "uma operação com fundamentos sólidos, mas com gargalos que — uma vez endereçados — podem elevar significativamente sua margem e competitividade."

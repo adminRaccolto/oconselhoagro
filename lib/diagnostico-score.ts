@@ -38,7 +38,7 @@ export interface FormSnapshot {
 export interface Scores {
   b1: number; b2: number; b3: number; b4: number; b5: number
   total: number
-  nivel: "BOM" | "MÉDIO" | "ATENÇÃO"
+  nivel: "EXCELENTE" | "BOM" | "MÉDIO" | "ATENÇÃO"
 }
 
 export const PROF_LABELS: Record<string, string> = {
@@ -134,7 +134,7 @@ export function computeScores(f: FormSnapshot): Scores {
   b5 = Math.min(25, b5)
 
   const total = b1 + b2 + b3 + b4
-  const nivel: Scores["nivel"] = total >= 75 ? "BOM" : total >= 50 ? "MÉDIO" : "ATENÇÃO"
+  const nivel: Scores["nivel"] = total >= 90 ? "EXCELENTE" : total >= 70 ? "BOM" : total >= 50 ? "MÉDIO" : "ATENÇÃO"
   return { b1, b2, b3, b4, b5, total, nivel }
 }
 

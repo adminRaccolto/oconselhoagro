@@ -24,13 +24,15 @@ const BLOCOS = [
 ]
 
 function nivelColor(nivel: string) {
-  if (nivel === "BOM")   return GREEN
-  if (nivel === "MÉDIO") return AMBER
+  if (nivel === "EXCELENTE") return "#0369a1"
+  if (nivel === "BOM")       return GREEN
+  if (nivel === "MÉDIO")     return AMBER
   return RED
 }
 function nivelLabel(nivel: string) {
-  if (nivel === "BOM")   return "Bom"
-  if (nivel === "MÉDIO") return "Atenção"
+  if (nivel === "EXCELENTE") return "Excelente"
+  if (nivel === "BOM")       return "Bom"
+  if (nivel === "MÉDIO")     return "Atenção"
   return "Crítico"
 }
 function scoreColor(pct: number) {
