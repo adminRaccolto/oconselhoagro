@@ -7,6 +7,42 @@ import type { FormSnapshot } from "@/lib/diagnostico-score"
 const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = process.env.RESEND_FROM ?? "O Conselho Agro <no-reply@raccolto.com.br>"
 
+function formatWhatsAppNumber(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "")
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) return digits
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`
+  return null
+}
+
+async function sendWhatsApp(telefone: string, nome: string, link: string): Promise<void> {
+  const apiUrl  = process.env.EVOLUTION_API_URL
+  const apiKey  = process.env.EVOLUTION_API_KEY
+  const instance = process.env.EVOLUTION_INSTANCE
+  if (!apiUrl || !apiKey || !instance) return
+
+  const number = formatWhatsAppNumber(telefone)
+  if (!number) {
+    console.warn("[diagnostico/submit] WhatsApp: número inválido:", telefone)
+    return
+  }
+
+  const primeiroNome = nome.split(" ")[0]
+  const text = `Olá, ${primeiroNome}! 👋\n\nSeu *Diagnóstico de Posicionamento Gerencial* está pronto.\n\nAcesse o link abaixo para ver sua análise completa:\n${link}\n\n_O Conselho Agro_`
+
+  const res = await fetch(`${apiUrl}/message/sendText/${instance}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: apiKey },
+    body: JSON.stringify({ number, text }),
+  }).catch(() => null)
+
+  if (!res?.ok) {
+    const err = await res?.text().catch(() => "")
+    console.error("[diagnostico/submit] WhatsApp error:", res?.status, err)
+  } else {
+    console.log("[diagnostico/submit] WhatsApp enviado para:", number)
+  }
+}
+
 function emailHtml(nome: string, link: string): string {
   const primeiroNome = nome.split(" ")[0]
   return `<!DOCTYPE html>
@@ -225,6 +261,11 @@ export async function POST(req: NextRequest) {
           if (result.error) console.error("[diagnostico/submit] Resend error:", result.error)
           else console.log("[diagnostico/submit] Email enviado:", result.data?.id)
         }).catch(err => console.error("[diagnostico/submit] Resend conexão:", err))
+      : Promise.resolve(),
+
+    // Envia link do diagnóstico via WhatsApp (Evolution API)
+    telefone && link
+      ? sendWhatsApp(telefone, nome, link).catch(err => console.error("[diagnostico/submit] WhatsApp conexão:", err))
       : Promise.resolve(),
   ])
 
