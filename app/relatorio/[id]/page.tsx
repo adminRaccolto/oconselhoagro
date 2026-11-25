@@ -980,24 +980,7 @@ export default async function RelatorioPage({
               </Link>
             </div>
           </div>
-        ) : (
-          <div className="print:hidden" style={{ marginBottom: 24, borderRadius: 16, border: "1px solid rgba(201,162,39,0.2)", background: "rgba(255,255,255,0.85)", overflow: "hidden" }}>
-            <div style={{ padding: "16px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <p style={{ fontSize: 9.5, fontWeight: 900, letterSpacing: "0.18em", textTransform: "uppercase", color: "#c9a227", marginBottom: 2, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
-                <p style={{ fontSize: 14, color: "rgba(13,39,68,0.8)" }}>O Conselho Agro foi criado para endereçar exatamente os pontos deste diagnóstico.</p>
-              </div>
-              <Link href={`/apresentacao/${id}`} style={{
-                display: "inline-flex", alignItems: "center", gap: 8,
-                padding: "12px 24px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
-                fontWeight: 900, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", textDecoration: "none", flexShrink: 0,
-              }}>
-                Me inscrever
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-              </Link>
-            </div>
-          </div>
-        )}
+        ) : null}
 
         {/* Intro + Radar */}
         <div style={{
@@ -1062,12 +1045,12 @@ export default async function RelatorioPage({
           />
         </div>
 
-        {/* CTA rodapé */}
+        {/* CTA rodapé — só na versão gratuita (link de inscrição removido) */}
+        {isFree && (
         <div className="print:hidden" style={{
           marginTop: 32, borderRadius: 16, background: "#0d2744",
           textAlign: "center", padding: "40px 32px",
         }}>
-          {isFree ? (
             <>
               <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>Relatório completo</p>
               <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
@@ -1086,27 +1069,8 @@ export default async function RelatorioPage({
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
               </Link>
             </>
-          ) : (
-            <>
-              <p style={{ color: "#c9a227", fontSize: 9.5, fontWeight: 900, letterSpacing: "0.22em", textTransform: "uppercase", marginBottom: 12, fontFamily: "Arial, sans-serif" }}>Próximo passo</p>
-              <h2 style={{ color: "white", fontWeight: 900, fontSize: 22, marginBottom: 12, fontFamily: "Arial, sans-serif", lineHeight: 1.3 }}>
-                O Conselho Agro foi criado para resolver exatamente isso
-              </h2>
-              <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14, maxWidth: 420, margin: "0 auto 28px", lineHeight: 1.65 }}>
-                Um conselho de especialistas dedicado ao seu negócio rural — financeiro, jurídico, comercial, sucessório e operacional.
-              </p>
-              <Link href={`/apresentacao/${id}`} style={{
-                display: "inline-flex", alignItems: "center", gap: 8,
-                padding: "16px 32px", borderRadius: 999, background: "#c9a227", color: "#0d2744",
-                fontWeight: 900, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase",
-                textDecoration: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.25)",
-              }}>
-                Me inscrever no Conselho Agro
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-              </Link>
-            </>
-          )}
         </div>
+        )}
 
         {/* Rodapé impressão */}
         <div className="hidden print:flex" style={{ alignItems: "center", justifyContent: "space-between", gap: 16, paddingTop: 20, borderTop: "1px solid rgba(13,39,68,0.1)", marginTop: 28 }}>
